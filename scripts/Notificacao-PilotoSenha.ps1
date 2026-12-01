@@ -259,18 +259,24 @@ $form.Add_Paint({
 $screen  = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $xFinal  = $screen.Right  - $form.Width  - 16
 $yFinal  = $screen.Bottom - $form.Height - 16
-$yInicio = $screen.Bottom + 10
-$form.Location = New-Object System.Drawing.Point($xFinal, $yInicio)
-$totalPassos = 45; $passoAtual = 0
+# entrada suave: surge já no lugar, sobe 18 px enquanto ganha opacidade (tempo real, não por passos)
+$Deslize   = 18
+$DuracaoMs = 420
+$form.Opacity  = 0
+$form.Location = New-Object System.Drawing.Point($xFinal, ($yFinal + $Deslize))
+# desenho com buffer duplo para não piscar durante o fade
+$prop = [System.Windows.Forms.Control].GetProperty('DoubleBuffered', [System.Reflection.BindingFlags]'NonPublic,Instance')
+foreach ($c in @($form) + @($form.Controls)) { $prop.SetValue($c, $true, $null) }
+$relogio   = New-Object System.Diagnostics.Stopwatch
 $animTimer = New-Object System.Windows.Forms.Timer
-$animTimer.Interval = 14
+$animTimer.Interval = 10
 $animTimer.Add_Tick({
-    $script:passoAtual++
-    $p = [math]::Min(1, $script:passoAtual / $totalPassos)
+    $p  = [math]::Min(1.0, $relogio.Elapsed.TotalMilliseconds / $DuracaoMs)
     $sv = 1 - [math]::Pow((1 - $p), 3)
-    $form.Location = New-Object System.Drawing.Point($xFinal, [int]($yInicio + (($yFinal - $yInicio) * $sv)))
-    if ($script:passoAtual -ge $totalPassos) { $animTimer.Stop() }
+    $form.Opacity = $sv
+    $form.Top     = $yFinal + [int][math]::Round($Deslize * (1 - $sv))
+    if ($p -ge 1) { $animTimer.Stop(); $form.Opacity = 1; $form.Top = $yFinal }
 })
-$form.Add_Shown({ $animTimer.Start() })
+$form.Add_Shown({ $form.Refresh(); $relogio.Start(); $animTimer.Start() })
 
 [System.Windows.Forms.Application]::Run($form)
