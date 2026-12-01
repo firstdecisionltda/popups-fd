@@ -40,7 +40,8 @@ $Participantes  = @(
     "6969ab95976ac54e9b1de8ae56f3bde1610ef584ab62141521fa20b284f81907",
     "ca8a6f7b182b3ea7c4c67fc9e510c7d119f1907618ff338afb78bcfd39004023",
     "dcfb0d1433faff22d7f56bd4823ef4c365df6f7f0bc7cdebdd35c58ead83f40a",
-    "867b8d4bb9b72f3f8be498fda8a1dd9870d9b55d606c8fe51fb3650577766b68"
+    "867b8d4bb9b72f3f8be498fda8a1dd9870d9b55d606c8fe51fb3650577766b68",
+    "2914ea9a65dfb39ea356872cff51ebcb304f52e7af179172aa03de192e4d3e95"
 )
 
 # ====================== QUEM E QUANDO ======================
