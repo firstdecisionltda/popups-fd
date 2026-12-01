@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.01.05",
+  "version": "2026.12.01.06",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -89,7 +89,7 @@
       "name": "Notificacao-PilotoSenha.ps1",
       "run": true,
       "trigger": "piloto_senha",
-      "sha256": "C44A48E9AB23FDCBB1C46D4F727A121C22BBA48EEDBB66664754FB59CA8A0500"
+      "sha256": "A517F273301D4F2D296F17BEECA7F1D23320D6C74C0274EE04390F8D3719D523"
     }
   ]
 }
