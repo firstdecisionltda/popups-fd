@@ -231,6 +231,50 @@ if ($rodandoComoSystem) {
     } catch {
         Write-Log "Falha ao reescrever a tarefa de logon '$taskNameLogonGpo' mesmo como SYSTEM: $($_.Exception.Message)" "ERROR" $origemLog
     }
+
+    # ====================== Farol (agente de monitoramento da TI) ======================
+    # Só se o manifest tiver "farol" com run=true e esta máquina no anel. O instalador
+    # roda em OUTRO processo, com tempo limite: erro ou demora lá não afeta este script.
+    # Detalhes em C:\ProgramData\FirstDecision\Farol\Farol.log.
+    try {
+        $manifestFarol = "C:\ProgramData\FirstDecision\PopupScripts\manifest.json"
+        $farol = $null
+        if (Test-Path $manifestFarol) {
+            $farol = ([IO.File]::ReadAllText($manifestFarol).TrimStart([char]0xFEFF) | ConvertFrom-Json).farol
+        }
+        $anelFarol = @($farol.anel)
+        if ($farol -and $farol.run -eq $true -and ($anelFarol -contains '*' -or $anelFarol -contains $env:COMPUTERNAME) -and
+            $farol.script.repoPath -match '^farol/[A-Za-z0-9._-]+\.ps1$' -and $farol.script.sha256 -match '^[0-9A-Fa-f]{64}$') {
+            $dirFarol = "C:\ProgramData\FirstDecision\Farol"
+            $scriptFarol = Join-Path $dirFarol "Instalar-Farol.ps1"
+            New-Item -ItemType Directory $dirFarol -Force | Out-Null
+            & icacls.exe $dirFarol /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /Q | Out-Null
+            $hashFarol = if (Test-Path $scriptFarol) { (Get-FileHash $scriptFarol -Algorithm SHA256).Hash } else { "" }
+            if ($hashFarol -ne $farol.script.sha256) {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+                $tmpFarol = "$scriptFarol.baixando"
+                (New-Object Net.WebClient).DownloadFile("https://raw.githubusercontent.com/firstdecisionltda/popups-fd/main/$($farol.script.repoPath)?cb=$(Get-Date -Format yyyyMMddHHmmss)", $tmpFarol)
+                if ((Get-FileHash $tmpFarol -Algorithm SHA256).Hash -eq $farol.script.sha256) {
+                    Move-Item $tmpFarol $scriptFarol -Force
+                    $hashFarol = $farol.script.sha256
+                } else {
+                    Remove-Item $tmpFarol -Force -ErrorAction SilentlyContinue
+                    Write-Log "Farol: instalador baixado não confere com o manifest; tenta na próxima execução." "WARN" $origemLog
+                }
+            }
+            if ($hashFarol -eq $farol.script.sha256) {
+                $procFarol = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptFarol`"" -WindowStyle Hidden -PassThru
+                if (-not $procFarol.WaitForExit(360000)) {
+                    try { $procFarol.Kill() } catch { }
+                    Write-Log "Farol: instalador passou de 6 min e foi encerrado." "WARN" $origemLog
+                } elseif ($procFarol.ExitCode -ne 0) {
+                    Write-Log "Farol: instalador terminou com erro (veja Farol.log)." "WARN" $origemLog
+                }
+            }
+        }
+    } catch {
+        Write-Log "Farol: $($_.Exception.Message)" "WARN" $origemLog
+    }
 }
 
 if (-not (Test-Path $ImagePath)) {
