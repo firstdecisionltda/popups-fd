@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.03.02",
+  "version": "2026.12.04.01",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -83,7 +83,7 @@
     {
       "name": "Atualizar-Wallpaper.ps1",
       "run": true,
-      "sha256": "8CD4DE2EDA8F116BFADE603E5AB89FF2AA15D971DAEDE653753D0734C208614A"
+      "sha256": "C68C9AD045802B764345218ADFE6B981554559495BBF86EBF4268883D806AFD1"
     },
     {
       "name": "Notificacao-PilotoSenha.ps1",
@@ -91,5 +91,24 @@
       "trigger": "piloto_senha",
       "sha256": "2A2F588818DE5137B4874E460CE4D7CA620E9CD1F5D727DC9F90860AFA3FA0ED"
     }
-  ]
+  ],
+  "farol": {
+    "run": true,
+    "anel": [
+      "NOTE-1100"
+    ],
+    "servidor": "https://farol.firstdecision.com.br:8443/v1/ingest",
+    "script": {
+      "repoPath": "farol/Instalar-Farol.ps1",
+      "sha256": "E67145E422ED6BDA90C189C335C1877BC5BD3910F90A838D413C18C90B480A66"
+    },
+    "agente": {
+      "repoPath": "farol/farol-agente.exe",
+      "sha256": "7631F0AD1A9C1A3750E133E59EE43F0F48547BAD9CF157A5BE4F7F27A5069271"
+    },
+    "ca": {
+      "repoPath": "farol/ca.crt",
+      "sha256": "EAC88352BA8B6167B93597182CB5772F661D4409DB39A056895E8FD9FB77EB0F"
+    }
+  }
 }
