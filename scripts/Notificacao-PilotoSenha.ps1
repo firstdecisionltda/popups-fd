@@ -41,13 +41,7 @@ $Participantes  = @(
     "ca8a6f7b182b3ea7c4c67fc9e510c7d119f1907618ff338afb78bcfd39004023",
     "dcfb0d1433faff22d7f56bd4823ef4c365df6f7f0bc7cdebdd35c58ead83f40a",
     "867b8d4bb9b72f3f8be498fda8a1dd9870d9b55d606c8fe51fb3650577766b68",
-    "2914ea9a65dfb39ea356872cff51ebcb304f52e7af179172aa03de192e4d3e95",
-    # Infraestrutura & Suporte
-    "af070037fb0d96b2d3ba97c7830a1bd382e76f09ceda79c0de2c6dfed6f90ccd",
-    "a2a063d4b9a4de1bce770a212a80b00ff1cd2fefe74b5b633e859564d79d8ef9",
-    "45493b02b6b7dae99aba9b81a6766b6c28f71174f1a979e009fbd2cf39002f56",
-    "8aa19fe26fc65ed766df51b9274f14e6741dc7fba36fecc26369b29b8ec57376",
-    "85b37cabf959d23c3ab17b7fd37522b3712933676591663cf1dc03fd2ccabce1"
+    "2914ea9a65dfb39ea356872cff51ebcb304f52e7af179172aa03de192e4d3e95"
 )
 
 # ====================== QUEM E QUANDO ======================
