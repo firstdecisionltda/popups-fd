@@ -58,6 +58,39 @@ $concluido = $false
 try { $concluido = (Get-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -ErrorAction Stop).$ValorRegistro -eq 1 } catch {}
 if ($concluido -and -not $forcar) { return }
 
+# ====================== JÁ TROCOU NO AD? ======================
+# Na fase de troca, consulta no AD a data da última troca de senha do usuário. Se for a partir de
+# $DataInicio, grava a marca de concluído e não mostra mais. Sem AD (fora da rede/VPN) ou se a
+# consulta demorar mais de 8 s, segue e mostra o popup normalmente.
+function Get-UltimaTrocaAD([string]$usuario) {
+    $ps = [PowerShell]::Create()
+    [void]$ps.AddScript({
+        param($u)
+        $u = $u -replace '[\\\*\(\)\x00]', ''
+        $s = New-Object System.DirectoryServices.DirectorySearcher
+        $s.Filter = "(&(objectCategory=person)(objectClass=user)(sAMAccountName=$u))"
+        [void]$s.PropertiesToLoad.Add('pwdlastset')
+        $s.ClientTimeout = New-TimeSpan -Seconds 6
+        $r = $s.FindOne()
+        if ($r -and $r.Properties['pwdlastset'].Count -gt 0) { [datetime]::FromFileTime([int64]$r.Properties['pwdlastset'][0]) }
+    }).AddArgument($usuario)
+    $h = $ps.BeginInvoke()
+    if (-not $h.AsyncWaitHandle.WaitOne(8000)) { return $null }   # não espera mais; a consulta é abandonada
+    try { $res = @($ps.EndInvoke($h)) } catch { $res = @() }
+    $ps.Dispose()
+    if ($res.Count -gt 0 -and $res[0] -is [datetime]) { return $res[0] }
+    return $null
+}
+
+if (-not $forcar -and $hoje -ge $DataInicio) {
+    $ultimaTroca = $null
+    try { $ultimaTroca = Get-UltimaTrocaAD $env:USERNAME } catch {}
+    if ($ultimaTroca -and $ultimaTroca -ge $DataInicio) {
+        try { if (-not (Test-Path $ChaveRegistro)) { New-Item -Path $ChaveRegistro -Force | Out-Null }; Set-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -Value 1 -Type DWord } catch {}
+        return
+    }
+}
+
 # ====================== UMA JANELA POR VEZ ======================
 # Se o popup da hora anterior ainda estiver aberto nesta sessão, não abre outro por cima.
 $mutexOk = $false
@@ -106,7 +139,7 @@ function Invoke-Acao([string]$acao) {
             return
         }
         'concluido' {
-            try { New-Item -Path $ChaveRegistro -Force | Out-Null; Set-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -Value 1 -Type DWord } catch {}
+            try { if (-not (Test-Path $ChaveRegistro)) { New-Item -Path $ChaveRegistro -Force | Out-Null }; Set-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -Value 1 -Type DWord } catch {}
             $form.Close(); return
         }
         'fechar'   { $form.Close(); return }
