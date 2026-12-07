@@ -58,6 +58,16 @@ $concluido = $false
 try { $concluido = (Get-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -ErrorAction Stop).$ValorRegistro -eq 1 } catch {}
 if ($concluido -and -not $forcar) { return }
 
+# ====================== UMA JANELA POR VEZ ======================
+# Se o popup da hora anterior ainda estiver aberto nesta sessão, não abre outro por cima.
+$mutexOk = $false
+$mutex = $null
+try {
+    $mutex = New-Object System.Threading.Mutex($false, 'Local\FD_Popup_PilotoSenha')
+    try { $mutexOk = $mutex.WaitOne(0) } catch { $mutexOk = $true }   # mutex abandonado = instância anterior morreu
+} catch { $mutexOk = $true }   # se a trava falhar, mostra o popup normalmente
+if (-not $mutexOk) { return }
+
 $faseB = $hoje -ge $DataInicio
 $ehBps = "$env:USERDNSDOMAIN $((whoami /upn 2>$null))" -match 'firstbps'
 $dataTxt = $DataInicio.ToString('dd/MM')
@@ -280,3 +290,5 @@ $animTimer.Add_Tick({
 $form.Add_Shown({ $form.Refresh(); $relogio.Start(); $animTimer.Start() })
 
 [System.Windows.Forms.Application]::Run($form)
+
+if ($mutex) { try { $mutex.ReleaseMutex() } catch {}; $mutex.Dispose() }
