@@ -25,21 +25,10 @@ $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDg
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
 $Participantes  = @(
-    "5b5b185d021766e375c1d4f937cae542744d3e2419bb1e87c8aee9a13460e2a9",
-    "649fe513366e548b7a6b56a4f998dae73c254732de35637dbb162a4f42aa70d3",
-    "7958516e76d7c5eb5655ecf23d365551686c45c3670d1dba142df4598a8b79f6",
-    "dc2c8a4b0887f5ee9dc54bdbf9baf851dcbdc8790c2c07ba7d239ee9894184cc",
-    "194ccd6ed553991c8ff675f52af9cc29150826e272ad4ee0bc6eaa15d6ddf770",
-    "93445c40efb67c577795d1592fbf56d12d325411df30a5a891559114f2970b06",
     "4a2de447f862ffb4ff9df60edbf6ec6fbb108be24aadca0c889ca85a9056c16d",
-    "cecd588e12bb2e5ad270230c3e603fd196428c8ca48e41a5cf496d4cdf0b1695",
-    "635d2f44be04d4ad70dd29c1a6c9138496d75bb7d7fdce19098b0fc5a522628a",
-    "8b779ef450d4f36c21b32b47e3bdc0e36e86a8ba12f89d0964c703e5bd9df5e3",
     "db4880c832a8470b8b76c0764d6456e3cb567134206537f06dffd03dc0aaf5a5",
     "6969ab95976ac54e9b1de8ae56f3bde1610ef584ab62141521fa20b284f81907",
-    "ca8a6f7b182b3ea7c4c67fc9e510c7d119f1907618ff338afb78bcfd39004023",
-    "dcfb0d1433faff22d7f56bd4823ef4c365df6f7f0bc7cdebdd35c58ead83f40a",
-    "867b8d4bb9b72f3f8be498fda8a1dd9870d9b55d606c8fe51fb3650577766b68"
+    "dcfb0d1433faff22d7f56bd4823ef4c365df6f7f0bc7cdebdd35c58ead83f40a"
 )
 
 # ====================== QUEM E QUANDO ======================
