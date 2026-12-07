@@ -3,7 +3,8 @@
     Popup do piloto da nova troca de senha (SSPR). Aparece só para os participantes do piloto.
 
 .DESCRIPTION
-    - Participantes: SHA-256 do nome de usuário (minúsculo) em $Participantes. Nomes não ficam expostos no repo público.
+    - Quem recebe: o popup pergunta a um fluxo do Power Automate ($UrlConsulta), que confere o grupo
+      'Popup - Troca de Senha' no Entra e a data da última troca. Sem internet, usa a última resposta guardada.
     - Fase A (antes de $DataInicio): aviso + conferir cadastro do método de verificação.
     - Fase B (a partir de $DataInicio até $DataFim): lembrete diário para trocar a senha, com atalhos
       para aka.ms/sspr, Sophos Connect e o passo a passo. Para de aparecer quando a pessoa clica em "Já troquei".
@@ -24,11 +25,8 @@ $DataFim        = [datetime]'2026-12-11'
 $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDgUJMs0W7sS439WfUab8C_AfC_Tn1N6qXdvY5eQ5LLSWA'
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
-$Participantes  = @(
-    "4a2de447f862ffb4ff9df60edbf6ec6fbb108be24aadca0c889ca85a9056c16d",
-    "db4880c832a8470b8b76c0764d6456e3cb567134206537f06dffd03dc0aaf5a5",
-    "6969ab95976ac54e9b1de8ae56f3bde1610ef584ab62141521fa20b284f81907"
-)
+$UrlConsulta    = 'https://442dd1b66b0fe707956c439769cd9d.e9.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/f8ee6a19b3344488a78fa3952e45d6ad/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=m4LD6Fpk27aWpD6WsI7ybLLUdTwIPIuzIlt2wHJane4'
+$ValorMostrar   = 'PilotoSenhaMostrar'   # última resposta do fluxo (1 = mostrar), usada quando não há internet
 
 # ====================== QUEM E QUANDO ======================
 $forcar = $env:FD_PILOTO_FORCAR -eq '1'
@@ -36,44 +34,57 @@ $hoje = (Get-Date).Date
 if ($env:FD_POPUP_HOJE) { try { $hoje = ([datetime]$env:FD_POPUP_HOJE).Date } catch {} }
 if ($hoje -gt $DataFim) { return }
 
-$sha = [System.Security.Cryptography.SHA256]::Create()
-$hashUsuario = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($env:USERNAME.ToLower())) | ForEach-Object { $_.ToString('x2') })
-if (-not $forcar -and $Participantes -notcontains $hashUsuario) { return }
-
-$concluido = $false
-try { $concluido = (Get-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -ErrorAction Stop).$ValorRegistro -eq 1 } catch {}
-if ($concluido -and -not $forcar) { return }
-
-# ====================== JÁ TROCOU NO AD? ======================
-# Na fase de troca, consulta no AD a data da última troca de senha do usuário. Se for a partir de
-# $DataInicio, grava a marca de concluído e não mostra mais. Sem AD (fora da rede/VPN) ou se a
-# consulta demorar mais de 8 s, segue e mostra o popup normalmente.
-function Get-UltimaTrocaAD([string]$usuario) {
-    $ps = [PowerShell]::Create()
-    [void]$ps.AddScript({
-        param($u)
-        $u = $u -replace '[\\\*\(\)\x00]', ''
-        $s = New-Object System.DirectoryServices.DirectorySearcher
-        $s.Filter = "(&(objectCategory=person)(objectClass=user)(sAMAccountName=$u))"
-        [void]$s.PropertiesToLoad.Add('pwdlastset')
-        $s.ClientTimeout = New-TimeSpan -Seconds 6
-        $r = $s.FindOne()
-        if ($r -and $r.Properties['pwdlastset'].Count -gt 0) { [datetime]::FromFileTime([int64]$r.Properties['pwdlastset'][0]) }
-    }).AddArgument($usuario)
-    $h = $ps.BeginInvoke()
-    if (-not $h.AsyncWaitHandle.WaitOne(8000)) { return $null }   # não espera mais; a consulta é abandonada
-    try { $res = @($ps.EndInvoke($h)) } catch { $res = @() }
-    $ps.Dispose()
-    if ($res.Count -gt 0 -and $res[0] -is [datetime]) { return $res[0] }
-    return $null
+function Set-Marca([string]$nome, [int]$valor) {
+    try { if (-not (Test-Path $ChaveRegistro)) { New-Item -Path $ChaveRegistro -Force | Out-Null }; Set-ItemProperty -Path $ChaveRegistro -Name $nome -Value $valor -Type DWord } catch {}
+}
+function Get-Marca([string]$nome) {
+    try { return (Get-ItemProperty -Path $ChaveRegistro -Name $nome -ErrorAction Stop).$nome } catch { return $null }
 }
 
-if (-not $forcar -and $hoje -ge $DataInicio) {
-    $ultimaTroca = $null
-    try { $ultimaTroca = Get-UltimaTrocaAD $env:USERNAME } catch {}
-    if ($ultimaTroca -and $ultimaTroca -ge $DataInicio) {
-        try { if (-not (Test-Path $ChaveRegistro)) { New-Item -Path $ChaveRegistro -Force | Out-Null }; Set-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -Value 1 -Type DWord } catch {}
-        return
+if (-not $forcar) {
+    if ((Get-Marca $ValorRegistro) -eq 1) { return }
+
+    # ---- 1) Pergunta ao fluxo na internet (grupo no Entra + data da última troca de senha) ----
+    $resposta = $null
+    try {
+        $corpo = @{ usuario = $env:USERNAME.ToLower() } | ConvertTo-Json -Compress
+        $resposta = Invoke-RestMethod -Uri $UrlConsulta -Method Post -Body $corpo -ContentType 'application/json' -TimeoutSec 15 -UseBasicParsing
+    } catch { $resposta = $null }
+
+    if ($resposta -and $null -ne $resposta.mostrar) {
+        if ($resposta.mostrar -eq $true) {
+            Set-Marca $ValorMostrar 1
+        } else {
+            Set-Marca $ValorMostrar 0
+            $trocou = $null
+            try { if ($resposta.trocouEm) { $trocou = ([datetime]$resposta.trocouEm).ToLocalTime() } } catch {}
+            if ($trocou -and $trocou -ge $DataInicio) { Set-Marca $ValorRegistro 1 }
+            return
+        }
+    } else {
+        # ---- 2) Sem internet ou fluxo fora: usa a última resposta guardada ----
+        if ((Get-Marca $ValorMostrar) -ne 1) { return }
+
+        # ---- 3) E, se o AD estiver ao alcance (rede/VPN), confere a data da troca ----
+        if ($hoje -ge $DataInicio) {
+            $ps = [PowerShell]::Create()
+            [void]$ps.AddScript({
+                param($u)
+                $u = $u -replace '[\\\*\(\)\x00]', ''
+                $s = New-Object System.DirectoryServices.DirectorySearcher
+                $s.Filter = "(&(objectCategory=person)(objectClass=user)(sAMAccountName=$u))"
+                [void]$s.PropertiesToLoad.Add('pwdlastset')
+                $s.ClientTimeout = New-TimeSpan -Seconds 6
+                $r = $s.FindOne()
+                if ($r -and $r.Properties['pwdlastset'].Count -gt 0) { [datetime]::FromFileTime([int64]$r.Properties['pwdlastset'][0]) }
+            }).AddArgument($env:USERNAME)
+            $ultimaTroca = $null
+            try {
+                $h = $ps.BeginInvoke()
+                if ($h.AsyncWaitHandle.WaitOne(8000)) { $res = @($ps.EndInvoke($h)); if ($res.Count -gt 0 -and $res[0] -is [datetime]) { $ultimaTroca = $res[0] } }
+            } catch {}
+            if ($ultimaTroca -and $ultimaTroca -ge $DataInicio) { Set-Marca $ValorRegistro 1; Set-Marca $ValorMostrar 0; return }
+        }
     }
 }
 
