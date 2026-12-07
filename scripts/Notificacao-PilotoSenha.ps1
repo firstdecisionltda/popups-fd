@@ -27,8 +27,7 @@ $ValorRegistro  = 'PilotoSenhaConcluido'
 $Participantes  = @(
     "4a2de447f862ffb4ff9df60edbf6ec6fbb108be24aadca0c889ca85a9056c16d",
     "db4880c832a8470b8b76c0764d6456e3cb567134206537f06dffd03dc0aaf5a5",
-    "6969ab95976ac54e9b1de8ae56f3bde1610ef584ab62141521fa20b284f81907",
-    "dcfb0d1433faff22d7f56bd4823ef4c365df6f7f0bc7cdebdd35c58ead83f40a"
+    "6969ab95976ac54e9b1de8ae56f3bde1610ef584ab62141521fa20b284f81907"
 )
 
 # ====================== QUEM E QUANDO ======================
