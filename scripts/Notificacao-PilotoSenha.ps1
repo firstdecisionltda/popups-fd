@@ -20,7 +20,7 @@ Add-Type -AssemblyName System.Drawing
 
 # ====================== CONFIGURACAO ======================
 $DataInicio     = [datetime]'2026-12-07'
-$DataFim        = [datetime]'2026-12-31'
+$DataFim        = [datetime]'2026-12-11'
 $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDgUJMs0W7sS439WfUab8C_AfC_Tn1N6qXdvY5eQ5LLSWA'
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
@@ -74,7 +74,7 @@ if (-not $faseB) {
     )
 } else {
     $Titulo   = "Hoje é dia de trocar a sua senha"
-    $Mensagem = "Acesse aka.ms/sspr e crie a senha nova. Ela precisa ter pelo menos 8 caracteres e misturar maiúscula, minúscula, número e símbolo."
+    $Mensagem = "ATENÇÃO: a troca de senha é obrigatória. Caso não seja feita, o seu acesso será bloqueado.`n`nAcesse aka.ms/sspr e crie a senha nova. Ela precisa ter pelo menos 8 caracteres e misturar maiúscula, minúscula, número e símbolo."
     $Aviso    = "Fora do escritório? Logo depois da troca, conecte a VPN com a senha nova e bloqueie/desbloqueie o computador (Windows + L)."
     if ($ehBps) { $Aviso += "`nE-mail @firstbps: troque também a senha em webmail-seguro.com.br." }
     $Botoes   = @(
