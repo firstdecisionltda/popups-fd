@@ -100,6 +100,12 @@ try {
         # Atualização: troca executável/CA/endereço; mantém chave e certificado da máquina.
         Stop-Service FarolAgente -ErrorAction SilentlyContinue
         for ($i = 0; $i -lt 60 -and (Get-Process farol-agente -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+        # agente preso (ex.: 0.5.2 esperando a saída de um script): não larga o exe; encerra à força
+        if (Get-Process farol-agente -ErrorAction SilentlyContinue) {
+            Log 'agente não parou em 60 s; encerrando à força' 'AVISO'
+            Get-Process farol-agente -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 3
+        }
         if (-not $exeOk) { Copy-Item $exeNovo $exe -Force }
         if (-not $caOk) { Copy-Item (Join-Path $Pacote 'ca.crt') "$Destino\certs\ca.crt" -Force }
         if (-not $cfgOk) {
