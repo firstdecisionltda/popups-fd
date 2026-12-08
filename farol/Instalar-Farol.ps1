@@ -9,6 +9,7 @@
                "ca":     {"repoPath": "farol/ca.crt",          "sha256": "..."} }
 
   - Fora do anel ou run=false: não faz nada (não desinstala).
+  - Com C:\ProgramData\FirstDecision\Farol\nao-instalar.txt (removido pela central): não reinstala.
   - Já instalado com o mesmo executável, CA e endereço: sai sem mexer em nada.
   - Arquivos baixados do GitHub numa pasta só de SYSTEM/Administradores e conferidos pelo SHA-256.
   - Falhou: espera 6 h antes de tentar de novo (não insiste a cada hora).
@@ -49,6 +50,8 @@ try {
     if (-not $f -or $f.run -ne $true) { exit 0 }
     $anel = @($f.anel)
     if (-not ($anel -contains '*' -or $anel -contains $env:COMPUTERNAME)) { exit 0 }
+    # Removido pela central (ação "Remover Farol"): não reinstala enquanto a marca existir.
+    if (Test-Path (Join-Path $Base 'nao-instalar.txt')) { exit 0 }
     foreach ($c in 'servidor', 'agente', 'ca') { if (-not $f.$c) { throw "manifest sem farol.$c" } }
     if ($f.servidor -notmatch '^https://[^/]+/v1/ingest$') { throw "servidor inválido no manifest: $($f.servidor)" }
     foreach ($c in 'agente', 'ca') {
