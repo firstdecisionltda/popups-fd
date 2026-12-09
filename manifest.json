@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.07.25",
+  "version": "2026.12.07.27",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -101,8 +101,8 @@
       "sha256": "F2EA2374BC4739EDB492A837A387BA83B3FF7EA707C3DACEEAA67577FCE8C7F6"
     },
     "agente": {
-      "repoPath": "farol/farol-agente-057.exe",
-      "sha256": "5AF6FD11A9E44D7E6F86E0FA913BDCDDCAA10C21453B164B03F3DB495D519AE3"
+      "repoPath": "farol/farol-agente-058.exe",
+      "sha256": "17BCD8768879F990CC0F1B865C94DD8744DC870A043F5F8CB4386EF4195E8799"
     },
     "ca": {
       "repoPath": "farol/ca.crt",
