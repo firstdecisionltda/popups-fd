@@ -39,6 +39,12 @@ function Restringir([string]$p) {
     if ($LASTEXITCODE) { throw "icacls falhou em $p" }
 }
 function Hash([string]$p) { if (Test-Path -LiteralPath $p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash } else { '' } }
+function Agente([string[]]$argumentos) {
+    # No PowerShell 5.1, com 'Stop', a primeira linha que o agente escreve em stderr vira exceção e
+    # interrompe o script antes de testar $LASTEXITCODE (máquina sem TPM nunca chegava ao -sem-tpm).
+    $ErrorActionPreference = 'Continue'
+    & $exe @argumentos 2>&1 | ForEach-Object { Log "agente: $_" }
+}
 function SalvarTexto([string]$p, [string]$t) { [IO.File]::WriteAllText($p, $t, (New-Object System.Text.UTF8Encoding $false)) }
 
 if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { Write-Host 'Farol: só roda como SYSTEM.'; exit 0 }
@@ -127,13 +133,13 @@ try {
         Copy-Item $exeNovo $exe -Force
         Copy-Item (Join-Path $Pacote 'ca.crt') "$Destino\certs\ca.crt" -Force
         SalvarTexto "$Destino\config.json" (@{ servidor = $f.servidor; cert_cliente = 'certs\maquina.crt'; chave_cliente = 'tpm'; ca = 'certs\ca.crt' } | ConvertTo-Json)
-        & $exe gerar-chave -forcar 2>&1 | ForEach-Object { Log "agente: $_" }
+        Agente 'gerar-chave', '-forcar'
         if ($LASTEXITCODE) {
             Log 'sem TPM 2.0 utilizável; chave protegida pelo Windows (fora do TPM).' 'WARN'
-            & $exe gerar-chave -forcar -sem-tpm 2>&1 | ForEach-Object { Log "agente: $_" }
+            Agente 'gerar-chave', '-forcar', '-sem-tpm'
             if ($LASTEXITCODE) { throw 'não foi possível criar a chave da máquina' }
         }
-        & $exe instalar 2>&1 | ForEach-Object { Log "agente: $_" }
+        Agente 'instalar'
         if ($LASTEXITCODE) { throw 'falha ao instalar o serviço' }
         Restringir $Destino
         Start-Service FarolAgente
