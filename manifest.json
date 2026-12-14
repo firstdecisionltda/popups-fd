@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.07.37",
+  "version": "2026.12.14.01",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -44,9 +44,9 @@
   ],
   "assets": [
     {
-      "repoPath": "images/dezembro.jpg",
+      "repoPath": "images/wallpaper-2026-12-14-b9eaf00f.jpg",
       "localName": "wallpaper.jpg",
-      "sha256": "DB28788B15ABEAAEE5288AEFAA5B916B9B4B991CE7253285ED543FFF720CC019"
+      "sha256": "B9EAF00FCE4D6EDD7483C1E78EA77B6C6898D279A136BFA6FF8B3BFD1492BC0E"
     }
   ],
   "scripts": [
