@@ -1,0 +1,51 @@
+name: Publicar wallpaper
+run-name: Wallpaper ${{ inputs.id || 'manual' }}
+
+# Acionado pelo fluxo do Teams depois da aprovação. Para voltar a uma imagem antiga:
+# Actions > Publicar wallpaper > Run workflow > preencher só "imagem_existente".
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identificador do pedido (o fluxo preenche)
+        required: false
+        type: string
+      arquivo:
+        description: Caminho no wallpaper-entrada (o fluxo preenche)
+        required: false
+        type: string
+      commit:
+        description: Commit do wallpaper-entrada (o fluxo preenche)
+        required: false
+        type: string
+      imagem_existente:
+        description: Voltar para uma imagem já publicada, ex. images/dezembro.jpg
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-wallpaper
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Preparar
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --only-binary=:all: --require-hashes -r .github/wallpaper/requirements.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Publicar
+        env:
+          ARQUIVO: ${{ inputs.arquivo }}
+          COMMIT: ${{ inputs.commit }}
+          IMAGEM_EXISTENTE: ${{ inputs.imagem_existente }}
+        run: PY="$RUNNER_TEMP/venv/bin/python" bash .github/wallpaper/publicar.sh
