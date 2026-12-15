@@ -7,7 +7,8 @@
       'Popup - Troca de Senha' no Entra e a data da última troca. Sem internet, usa a última resposta guardada.
     - Fase A (antes de $DataInicio): aviso + conferir cadastro do método de verificação.
     - Fase B (a partir de $DataInicio até $DataFim): lembrete diário para trocar a senha, com atalhos
-      para aka.ms/sspr, Sophos Connect e o passo a passo. Para de aparecer quando a pessoa clica em "Já troquei".
+      para aka.ms/sspr, Sophos Connect e o passo a passo. Para de aparecer quando a troca é confirmada.
+    - Botão "Já troquei": consulta o fluxo na hora. Se a troca aparece, encerra; se não, avisa e o popup volta depois.
     - Visual igual aos demais popups (azul First Decision, logo, entrada deslizando).
     - Teste: $env:FD_POPUP_HOJE = 'aaaa-mm-dd' simula a data; $env:FD_PILOTO_FORCAR = '1' ignora a lista
       e a marca de "Já troquei".
@@ -41,24 +42,31 @@ function Get-Marca([string]$nome) {
     try { return (Get-ItemProperty -Path $ChaveRegistro -Name $nome -ErrorAction Stop).$nome } catch { return $null }
 }
 
+# Pergunta ao fluxo na internet (grupo no Entra + data da última troca de senha). $null = sem resposta.
+function Get-RespostaFluxo {
+    try {
+        $corpo = @{ usuario = $env:USERNAME.ToLower() } | ConvertTo-Json -Compress
+        $r = Invoke-RestMethod -Uri $UrlConsulta -Method Post -Body $corpo -ContentType 'application/json' -TimeoutSec 15 -UseBasicParsing
+        if ($r -and $null -ne $r.mostrar) { return $r }
+    } catch {}
+    return $null
+}
+function Test-JaTrocou($r) {
+    try { return [bool]($r.trocouEm -and ([datetime]$r.trocouEm).ToLocalTime() -ge $DataInicio) } catch { return $false }
+}
+
 if (-not $forcar) {
     if ((Get-Marca $ValorRegistro) -eq 1) { return }
 
-    # ---- 1) Pergunta ao fluxo na internet (grupo no Entra + data da última troca de senha) ----
-    $resposta = $null
-    try {
-        $corpo = @{ usuario = $env:USERNAME.ToLower() } | ConvertTo-Json -Compress
-        $resposta = Invoke-RestMethod -Uri $UrlConsulta -Method Post -Body $corpo -ContentType 'application/json' -TimeoutSec 15 -UseBasicParsing
-    } catch { $resposta = $null }
+    # ---- 1) Pergunta ao fluxo ----
+    $resposta = Get-RespostaFluxo
 
-    if ($resposta -and $null -ne $resposta.mostrar) {
+    if ($resposta) {
         if ($resposta.mostrar -eq $true) {
             Set-Marca $ValorMostrar 1
         } else {
             Set-Marca $ValorMostrar 0
-            $trocou = $null
-            try { if ($resposta.trocouEm) { $trocou = ([datetime]$resposta.trocouEm).ToLocalTime() } } catch {}
-            if ($trocou -and $trocou -ge $DataInicio) { Set-Marca $ValorRegistro 1 }
+            if (Test-JaTrocou $resposta) { Set-Marca $ValorRegistro 1 }
             return
         }
     } else {
@@ -136,7 +144,20 @@ function Invoke-Acao([string]$acao) {
             return
         }
         'concluido' {
-            try { if (-not (Test-Path $ChaveRegistro)) { New-Item -Path $ChaveRegistro -Force | Out-Null }; Set-ItemProperty -Path $ChaveRegistro -Name $ValorRegistro -Value 1 -Type DWord } catch {}
+            # Não confia só no clique: confere a troca e só então para de mostrar.
+            $lblTitulo.Text = "Conferindo a sua troca..."
+            $form.UseWaitCursor = $true; $form.Refresh()
+            $r = Get-RespostaFluxo
+            $form.UseWaitCursor = $false
+            if ($r -and (Test-JaTrocou $r)) {
+                Set-Marca $ValorRegistro 1; Set-Marca $ValorMostrar 0
+                $txt = "Troca confirmada. Obrigado!`n`nEste lembrete não vai mais aparecer."; $ico = 'Information'
+            } elseif ($r) {
+                $txt = "Ainda não encontramos a troca da sua senha.`n`nSe você acabou de trocar, pode levar alguns minutos para aparecer. Se ainda não trocou, acesse aka.ms/sspr.`n`nO lembrete volta mais tarde se a troca não for confirmada."; $ico = 'Warning'
+            } else {
+                $txt = "Não foi possível conferir agora. Verifique a sua internet.`n`nO lembrete volta mais tarde se a troca não for confirmada."; $ico = 'Warning'
+            }
+            [System.Windows.Forms.MessageBox]::Show($form, $txt, "Troca de senha", 'OK', $ico) | Out-Null
             $form.Close(); return
         }
         'fechar'   { $form.Close(); return }
