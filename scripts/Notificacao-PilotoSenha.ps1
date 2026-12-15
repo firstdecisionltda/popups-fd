@@ -20,8 +20,8 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 # ====================== CONFIGURACAO ======================
-$DataInicio     = [datetime]'2026-12-07'
-$DataFim        = [datetime]'2026-12-11'
+$DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê mais; igual à data do fluxo
+$DataFim        = [datetime]'2026-12-22'   # último dia da onda 1 (15 a 22/12)
 $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDgUJMs0W7sS439WfUab8C_AfC_Tn1N6qXdvY5eQ5LLSWA'
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
@@ -196,7 +196,7 @@ $btnFechar.Add_MouseLeave({ $btnFechar.ForeColor = $CorX })
 
 # selo da fase
 $lblSelo = New-Object System.Windows.Forms.Label
-$lblSelo.Text = $(if ($faseB) { "PILOTO · TROCA DE SENHA" } else { "PILOTO · A PARTIR DE $dataTxt" })
+$lblSelo.Text = $(if ($faseB) { "TROCA DE SENHA" } else { "PILOTO · A PARTIR DE $dataTxt" })
 $lblSelo.Font = New-Object System.Drawing.Font("Segoe UI", 7.5, [System.Drawing.FontStyle]::Bold)
 $lblSelo.ForeColor = [System.Drawing.Color]::White; $lblSelo.BackColor = $CorDestaque
 $lblSelo.AutoSize = $true; $lblSelo.Padding = New-Object System.Windows.Forms.Padding(8, 3, 8, 3)
