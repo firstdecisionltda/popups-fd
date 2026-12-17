@@ -21,18 +21,28 @@ param([switch]$Teste, [string]$Foto)   # mostram o popup sem consultar o fluxo, 
 
 # ====================== CONFIGURACAO ======================
 $DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê mais; igual à data do fluxo
-$DataFim        = [datetime]'2026-12-22'   # último dia da onda 1 (15 a 22/12)
-$DataBloqueio   = [datetime]'2026-12-18'   # dia do bloqueio anunciado no popup
+$DataFim        = [datetime]'2026-12-28'   # último dia em que o popup aparece
+$DataPrazo      = [datetime]'2026-12-24'   # onda 2: último dia para trocar
+$DataBloqueio   = [datetime]'2026-12-28'   # onda 2: dia do bloqueio anunciado no popup
+$DataInsistir   = [datetime]'2026-12-23'   # onda 2: de hora em hora até a véspera; a partir daqui, a cada 10 min
+# Restantes da onda 1 (hash do usuário, o repositório é público): bloqueio em 18/12 e aviso a cada 10 min
+$BloqueioOnda1  = [datetime]'2026-12-18'
+$Onda1          = @('E5D8B3E6D775CE773A5826BB272E811572AEA0867AAE5C999B9BC131DE79BF9E',
+                    'F3B2D4D84B13851AA0D83781998E8D9FA7169BB752CC4398C9442CCB586146B1',
+                    '2CA727E11BBA3D646B16EF41BF0194E8F7B5FBD1862A8A76F5122BC347717282')
 $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDgUJMs0W7sS439WfUab8C_AfC_Tn1N6qXdvY5eQ5LLSWA'
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
 $UrlConsulta    = 'https://442dd1b66b0fe707956c439769cd9d.e9.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/f8ee6a19b3344488a78fa3952e45d6ad/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=m4LD6Fpk27aWpD6WsI7ybLLUdTwIPIuzIlt2wHJane4'
 $ValorMostrar   = 'PilotoSenhaMostrar'   # última resposta do fluxo (1 = mostrar), usada quando não há internet
-$ValorForaOnda  = 'PilotoSenhaForaDaOnda' # dia (aaaammdd) em que o fluxo disse que a pessoa não é da onda: só pergunta de novo no dia seguinte
+$ValorForaOnda  = 'PilotoSenhaForaDaOnda2' # dia (aaaammdd) em que o fluxo disse que a pessoa não é da onda: só pergunta de novo no dia seguinte
 
 # ====================== QUEM E QUANDO ======================
 $forcar = $Teste -or $Foto -or $env:FD_PILOTO_FORCAR -eq '1'
 $hoje = (Get-Date).Date
+$hashUsuario = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("$env:USERNAME".ToLower()))).Replace('-', '')
+$ehOnda1 = $Onda1 -contains $hashUsuario
+if ($ehOnda1) { $DataBloqueio = $BloqueioOnda1 }
 if ($env:FD_POPUP_HOJE) { try { $hoje = ([datetime]$env:FD_POPUP_HOJE).Date } catch {} }
 if ($hoje -gt $DataFim) { return }
 
@@ -60,6 +70,8 @@ function Test-JaTrocou($r) {
 if (-not $forcar) {
     if ((Get-Marca $ValorRegistro) -eq 1) { return }
 
+    # A tarefa dispara a cada 10 min; na onda 2 só vale a da hora cheia, até $DataInsistir.
+    if (-not $ehOnda1 -and $hoje -lt $DataInsistir -and (Get-Date).Minute -ge 10) { return }
     if ((Get-Marca $ValorForaOnda) -eq [int]$hoje.ToString('yyyyMMdd')) { return }
 
     # ---- 1) Pergunta ao fluxo ----
@@ -140,7 +152,7 @@ if (-not $faseB) {
     } catch {}
     $dias = ($DataBloqueio - $hoje).Days
     $quando = $DataBloqueio.ToString('dd/MM')
-    if ($dias -gt 1)      { $Titulo = "Seu acesso será bloqueado em $dias dias";  $Aviso = "Quem não trocar a senha até lá será bloqueado em ${quando}: computador, e-mail, Teams e VPN." }
+    if ($dias -gt 1)      { $Titulo = "Troque a senha ou seu acesso será bloqueado"; $Aviso = "O prazo é $($DataPrazo.ToString('dd/MM')). Em $quando, quem não trocou será bloqueado: computador, e-mail, Teams e VPN." }
     elseif ($dias -eq 1)  { $Titulo = "Seu acesso será bloqueado amanhã";         $Aviso = "Troque a senha hoje. Quem não trocar será bloqueado amanhã, ${quando}: computador, e-mail, Teams e VPN." }
     elseif ($dias -eq 0)  { $Titulo = "Seu acesso será bloqueado hoje";           $Aviso = "Troque a senha agora. Quem não trocar será bloqueado hoje, ${quando}: computador, e-mail, Teams e VPN." }
     else                  { $Titulo = "O prazo acabou: troque a sua senha agora"; $Aviso = "O prazo terminou em $quando. Sem a troca, seu acesso pode ser bloqueado a qualquer momento." }
