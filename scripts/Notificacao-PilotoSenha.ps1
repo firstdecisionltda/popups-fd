@@ -21,7 +21,7 @@ param([switch]$Teste, [string]$Foto)   # mostram o popup sem consultar o fluxo, 
 
 # ====================== CONFIGURACAO ======================
 $DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê mais; igual à data do fluxo
-$DataFim        = [datetime]'2026-12-28'   # último dia em que o popup aparece
+$DataFim        = [datetime]'2027-01-11'   # último dia em que o popup aparece
 $DataPrazo      = [datetime]'2026-12-24'   # onda 2: último dia para trocar
 $DataBloqueio   = [datetime]'2026-12-28'   # onda 2: dia do bloqueio anunciado no popup
 $DataInsistir   = [datetime]'2026-12-23'   # onda 2: de hora em hora até a véspera; a partir daqui, a cada 10 min
@@ -35,7 +35,7 @@ $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
 $UrlConsulta    = 'https://442dd1b66b0fe707956c439769cd9d.e9.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/f8ee6a19b3344488a78fa3952e45d6ad/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=m4LD6Fpk27aWpD6WsI7ybLLUdTwIPIuzIlt2wHJane4'
 $ValorMostrar   = 'PilotoSenhaMostrar'   # última resposta do fluxo (1 = mostrar), usada quando não há internet
-$ValorForaOnda  = 'PilotoSenhaForaDaOnda2' # dia (aaaammdd) em que o fluxo disse que a pessoa não é da onda: só pergunta de novo no dia seguinte
+$ValorForaOnda  = 'PilotoSenhaForaDaOnda3' # dia (aaaammdd) em que o fluxo disse que a pessoa não é da onda: só pergunta de novo no dia seguinte
 
 # ====================== QUEM E QUANDO ======================
 $forcar = $Teste -or $Foto -or $env:FD_PILOTO_FORCAR -eq '1'
@@ -44,6 +44,8 @@ $hashUsuario = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create()
 $ehOnda1 = $Onda1 -contains $hashUsuario
 if ($ehOnda1) { $DataBloqueio = $BloqueioOnda1 }
 if ($env:FD_POPUP_HOJE) { try { $hoje = ([datetime]$env:FD_POPUP_HOJE).Date } catch {} }
+$ehBps = "$env:USERDNSDOMAIN $((whoami /upn 2>$null))" -match 'firstbps'
+if ($ehBps) { $DataInsistir = [datetime]'2027-01-07' } else { $DataFim = [datetime]'2026-12-28' }
 if ($hoje -gt $DataFim) { return }
 
 function Set-Marca([string]$nome, [int]$valor) {
@@ -124,7 +126,6 @@ try {
 if (-not $mutexOk) { return }
 
 $faseB = $hoje -ge $DataInicio
-$ehBps = "$env:USERDNSDOMAIN $((whoami /upn 2>$null))" -match 'firstbps'
 $dataTxt = $DataInicio.ToString('dd/MM')
 
 # ====================== TEXTOS ======================
@@ -150,6 +151,7 @@ if (-not $faseB) {
         $pm = $(if ($m -eq 1) { '1 mês' } elseif ($m -gt 1) { "$m meses" })
         if ($resposta.trocouEm -and $meses -ge 3) { $idade = "Você usa a mesma senha há $((@($pa, $pm) | Where-Object { $_ }) -join ' e '). " }
     } catch {}
+    if ($ehBps) { $DataPrazo = [datetime]'2027-01-08'; $DataBloqueio = [datetime]'2027-01-11' }
     $dias = ($DataBloqueio - $hoje).Days
     $quando = $DataBloqueio.ToString('dd/MM')
     if ($dias -gt 1)      { $Titulo = "Troque a senha ou seu acesso será bloqueado"; $Aviso = "O prazo é $($DataPrazo.ToString('dd/MM')). Em $quando, quem não trocou será bloqueado: computador, e-mail, Teams e VPN." }
@@ -167,6 +169,26 @@ if (-not $faseB) {
     )
 }
 
+$Passos = @()
+if ($ehBps -and $faseB) {
+    if ($dias -gt 1) { $Titulo = "Troque as suas duas senhas ou perca o acesso" }
+    $Mensagem = "${idade}Se ela vazar, outra pessoa entra no seu e-mail e nos seus arquivos como se fosse você."
+    if ($dias -gt 1) { $Aviso = "Prazo: $($DataPrazo.ToString('dd/MM')). Em $($DataBloqueio.ToString('dd/MM')), quem não trocou a senha do computador será bloqueado: computador, Teams e VPN." }
+    $Passos = @(
+        @{ Numero = '1'; Titulo = 'Senha do computador'; Sub = 'Windows, Teams e VPN'; Botao = 'Trocar senha do computador'; Acao = 'sspr'
+           Itens = @('Clique no botão abaixo (aka.ms/sspr).', 'Confirme pelo celular e crie a senha nova.', 'Fora do escritório: conecte a VPN com a senha nova e aperte Windows + L.')
+           Link = 'Sem celular cadastrado? Cadastre antes'; LinkAcao = 'cadastro' },
+        @{ Numero = '2'; Titulo = 'Senha do e-mail'; Sub = '@firstbps (Locaweb)'; Botao = 'Abrir o webmail'; Acao = 'webmail'
+           Itens = @('Entre no webmail-seguro.com.br com a senha atual.', 'Clique no seu e-mail, no canto superior direito.', 'Escolha Alterar senha, informe a atual e a nova.', 'Atualize a senha no celular e no Outlook.')
+           Link = 'Esqueceu a senha? Abra um chamado'; LinkAcao = '' }
+    )
+    $Aviso += "`nSenha nova: 8 caracteres ou mais, com maiúscula, minúscula, número e símbolo."
+    $Botoes = @(
+        @{ Texto = "Conectar a VPN"; Primario = $false; Acao = 'vpn' },
+        @{ Texto = "Passo a passo";  Primario = $false; Acao = 'conteudo' },
+        @{ Texto = "Já troquei";     Primario = $true;  Acao = 'concluido' }
+    )
+}
 function Abrir([string]$alvo) { if ($Teste) { "abriria: $alvo" | Out-Host } else { Start-Process $alvo } }
 $BotaoFechar = @{ Texto = "Fechar"; Primario = $true; Acao = { $janela.Close() } }
 
@@ -174,6 +196,7 @@ function Invoke-Acao([string]$acao) {
     switch ($acao) {
         'cadastro' { Abrir 'https://aka.ms/mysecurityinfo' }
         'sspr'     { Abrir 'https://aka.ms/sspr' }
+        'webmail'  { Abrir 'https://webmail-seguro.com.br' }
         'conteudo' { if ($LinkConteudo -like 'http*') { Abrir $LinkConteudo } }
         'vpn'      {
             $gui = @("${env:ProgramFiles(x86)}\Sophos\Connect\GUI\scgui.exe", "$env:ProgramFiles\Sophos\Connect\GUI\scgui.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -205,6 +228,7 @@ function Invoke-Acao([string]$acao) {
 $BotoesTela = @(foreach ($b in $Botoes) { $acao = $b.Acao; @{ Texto = $b.Texto; Primario = $b.Primario; Acao = [scriptblock]::Create("Invoke-Acao '$acao'") } })
 $Popup = @{ Titulo = $Titulo; Texto = $Mensagem; Aviso = $Aviso; Botoes = $BotoesTela }
 
+$script:Cartoes = $Passos; $script:TituloInicial = $Titulo; $script:Larg = $(if ($Passos.Count) { 600 } else { 412 })
 # ====================== BASE VISUAL FIRST DECISION ======================
 # Bloco igual em todos os popups, inserido pelo montar.py. Não editar aqui:
 # mude novo-visual\base\PopupBase.ps1 e monte de novo.
@@ -230,17 +254,19 @@ function Set-QuebraFD($bloco, [double]$largura, [switch]$Titulo) {
 function Set-TelaPopupFD($janela, [string]$Titulo, [string]$Texto, [string]$Aviso, [object[]]$Botoes = @()) {
     # hífen que não quebra linha (senão "bem-estar" vira "bem-" / "estar")
     $h = [string][char]0x2011
+    $p = $janela.FindName('passos'); if ($p) { $p.Visibility = $(if ($script:Cartoes -and $Titulo -eq $script:TituloInicial) { 'Visible' } else { 'Collapsed' }) }
     $janela.FindName('titulo').Text = $Titulo.Replace('-', $h)
     $janela.FindName('texto').Text = $Texto.Replace('-', $h)
     $janela.FindName('texto').Visibility = $(if ($Texto) { 'Visible' } else { 'Collapsed' })
     $janela.FindName('aviso').Text = $Aviso
     $janela.FindName('caixaAviso').Visibility = $(if ($Aviso) { 'Visible' } else { 'Collapsed' })
-    Set-QuebraFD $janela.FindName('titulo') 412 -Titulo
-    if ($Texto) { Set-QuebraFD $janela.FindName('texto') 412 }
-    if ($Aviso) { Set-QuebraFD $janela.FindName('aviso') 384 }
+    Set-QuebraFD $janela.FindName('titulo') $script:Larg -Titulo
+    if ($Texto) { Set-QuebraFD $janela.FindName('texto') $script:Larg }
+    if ($Aviso) { Set-QuebraFD $janela.FindName('aviso') ($script:Larg - 28) }
     $linhas = $janela.FindName('botoes'); $linhas.Children.Clear()
     # até 2 botões: uma linha; 3 ou mais: principal em cima e os outros embaixo
-    if ($Botoes.Count -gt 2) { $grupos = @(, @($Botoes | Where-Object { $_.Primario })) + @(, @($Botoes | Where-Object { -not $_.Primario })) }
+    if ($script:Cartoes) { $grupos = @(, $Botoes) }
+    elseif ($Botoes.Count -gt 2) { $grupos = @(, @($Botoes | Where-Object { $_.Primario })) + @(, @($Botoes | Where-Object { -not $_.Primario })) }
     elseif ($Botoes.Count) { $grupos = @(, $Botoes) } else { $grupos = @() }
     foreach ($grupo in $grupos) {
         $linha = New-Object Windows.Controls.Primitives.UniformGrid
@@ -307,6 +333,7 @@ function Show-PopupFD {
    </Grid>
    <TextBlock x:Name="titulo" FontSize="18" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" TextAlignment="Center" Margin="0,20,0,0"/>
    <TextBlock x:Name="texto" FontSize="14" Foreground="#DEE5F5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" LineHeight="21"/>
+   <Grid x:Name="passos" Visibility="Collapsed" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions></Grid>
    <Border x:Name="caixaAviso" Background="#FFB703" CornerRadius="10" Padding="14,9" Margin="0,16,0,0" Visibility="Collapsed">
     <TextBlock x:Name="aviso" FontSize="13" FontWeight="SemiBold" Foreground="#011C53" TextWrapping="Wrap" TextAlignment="Center"/></Border>
    <StackPanel x:Name="botoes"/>
@@ -324,6 +351,31 @@ function Show-PopupFD {
     $janela.FindName('logo').Source = $bi
     $janela.FindName('fechar').Add_Click({ $script:FechouPor = 'X'; $janela.Close() })
 
+    if ($script:Cartoes) {
+        $janela.Width = 700
+        $coluna = 0
+        foreach ($c in $script:Cartoes) {
+            $borda = New-Object Windows.Controls.Border
+            $borda.CornerRadius = 12; $borda.Background = '#1AFFFFFF'; $borda.BorderBrush = '#40FFFFFF'; $borda.BorderThickness = 1; $borda.Padding = '16,14,16,14'
+            $dock = New-Object Windows.Controls.DockPanel
+            $pe = New-Object Windows.Controls.StackPanel; [Windows.Controls.DockPanel]::SetDock($pe, 'Bottom')
+            $b = New-Object Windows.Controls.Button; $b.Style = $janela.Resources['B']; $b.Content = $c.Botao; $b.Background = 'White'; $b.BorderThickness = 0; $b.Foreground = '#011C53'; $b.Margin = '0,12,0,0'
+            $b.Tag = [scriptblock]::Create("Invoke-Acao '$($c.Acao)'"); $b.Add_Click({ & $this.Tag }); [void]$pe.Children.Add($b)
+            $l = New-Object Windows.Controls.TextBlock; $l.Text = $c.Link; $l.FontSize = 12; $l.Foreground = '#FFB703'; $l.HorizontalAlignment = 'Center'; $l.Margin = '0,8,0,0'
+            if ($c.LinkAcao) { $l.Cursor = 'Hand'; $l.TextDecorations = 'Underline'; $l.Tag = [scriptblock]::Create("Invoke-Acao '$($c.LinkAcao)'"); $l.Add_MouseLeftButtonUp({ & $this.Tag }) }
+            [void]$pe.Children.Add($l); [void]$dock.Children.Add($pe)
+            $corpo = New-Object Windows.Controls.StackPanel; [Windows.Controls.DockPanel]::SetDock($corpo, 'Top')
+            foreach ($def in @(@("$($c.Numero). $($c.Titulo)", 16, 'Bold', 'White', '0'), @($c.Sub, 12, 'Normal', '#9FB0D8', '0,0,0,6'))) {
+                $x1 = New-Object Windows.Controls.TextBlock; $x1.Text = $def[0]; $x1.FontSize = $def[1]; $x1.FontWeight = $def[2]; $x1.Foreground = $def[3]; $x1.Margin = $def[4]; [void]$corpo.Children.Add($x1)
+            }
+            foreach ($item in $c.Itens) {
+                $x2 = New-Object Windows.Controls.TextBlock; $x2.Text = "$([char]0x2022) $item"; $x2.FontSize = 13; $x2.Foreground = '#DEE5F5'; $x2.TextWrapping = 'Wrap'; $x2.Margin = '0,5,0,0'; [void]$corpo.Children.Add($x2)
+            }
+            [void]$dock.Children.Add($corpo); $borda.Child = $dock
+            [Windows.Controls.Grid]::SetColumn($borda, $coluna); $coluna += 2
+            [void]$janela.FindName('passos').Children.Add($borda)
+        }
+    }
     Set-TelaPopupFD $janela $Titulo $Texto $Aviso $Botoes
     if ($Festa) { $janela.FindName('fogos').Height = 150; if ($Foto) { Add-FestaFD $janela } }
 
@@ -342,6 +394,11 @@ function Show-PopupFD {
     # WPF ficava em ~30 quadros por segundo e engasgava; aqui a posição é calculada pelo
     # relógio e atualizada direto durante menos de 1 s. Fogos e confetes vêm depois.
     $script:chegou = $false
+    $area = [Windows.SystemParameters]::WorkArea.Height
+    if ($env:FD_ALTURA_TESTE) { $area = [double]$env:FD_ALTURA_TESTE }
+    $janela.Content.Measure((New-Object Windows.Size $janela.Width, 5000))
+    $altura = $janela.Content.DesiredSize.Height
+    if ($altura -gt $area) { $f = $area / $altura; $janela.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $f, $f; $janela.Width = $janela.Width * $f }
     $posicionar = {
         $a = [Windows.SystemParameters]::WorkArea
         $janela.Left = $a.Right - $janela.ActualWidth
