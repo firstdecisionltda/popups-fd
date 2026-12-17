@@ -28,6 +28,7 @@ $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
 $UrlConsulta    = 'https://442dd1b66b0fe707956c439769cd9d.e9.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/f8ee6a19b3344488a78fa3952e45d6ad/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=m4LD6Fpk27aWpD6WsI7ybLLUdTwIPIuzIlt2wHJane4'
 $ValorMostrar   = 'PilotoSenhaMostrar'   # última resposta do fluxo (1 = mostrar), usada quando não há internet
+$ValorForaOnda  = 'PilotoSenhaForaDaOnda' # dia (aaaammdd) em que o fluxo disse que a pessoa não é da onda: só pergunta de novo no dia seguinte
 
 # ====================== QUEM E QUANDO ======================
 $forcar = $Teste -or $Foto -or $env:FD_PILOTO_FORCAR -eq '1'
@@ -59,6 +60,8 @@ function Test-JaTrocou($r) {
 if (-not $forcar) {
     if ((Get-Marca $ValorRegistro) -eq 1) { return }
 
+    if ((Get-Marca $ValorForaOnda) -eq [int]$hoje.ToString('yyyyMMdd')) { return }
+
     # ---- 1) Pergunta ao fluxo ----
     $resposta = Get-RespostaFluxo
 
@@ -67,7 +70,8 @@ if (-not $forcar) {
             Set-Marca $ValorMostrar 1
         } else {
             Set-Marca $ValorMostrar 0
-            if (Test-JaTrocou $resposta) { Set-Marca $ValorRegistro 1 }
+            if ($resposta.noGrupo -ne $true) { Set-Marca $ValorForaOnda ([int]$hoje.ToString('yyyyMMdd')) }
+            elseif (Test-JaTrocou $resposta) { Set-Marca $ValorRegistro 1 }
             return
         }
     } else {
