@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.12",
+  "version": "2026.12.14.13",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -89,7 +89,7 @@
       "name": "Notificacao-PilotoSenha.ps1",
       "run": true,
       "trigger": "piloto_senha",
-      "sha256": "B8A777024D895B6D38824F80A79FFDE78DE74C6B16E05CE5714730DD51E15406"
+      "sha256": "CAA2678B03824E6201327DF2D797EC1A0F3006AE7F0F7D1AF9068257FDA0FFA2"
     }
   ],
   "farol": {
