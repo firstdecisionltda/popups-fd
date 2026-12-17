@@ -22,6 +22,7 @@ param([switch]$Teste, [string]$Foto)   # mostram o popup sem consultar o fluxo, 
 # ====================== CONFIGURACAO ======================
 $DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê mais; igual à data do fluxo
 $DataFim        = [datetime]'2026-12-22'   # último dia da onda 1 (15 a 22/12)
+$DataBloqueio   = [datetime]'2026-12-18'   # dia do bloqueio anunciado no popup
 $LinkConteudo   = 'https://firstdecisioncombr.sharepoint.com/:f:/s/Suporte2/IgDgUJMs0W7sS439WfUab8C_AfC_Tn1N6qXdvY5eQ5LLSWA'
 $ChaveRegistro  = 'HKCU:\Software\FirstDecision\Popups'
 $ValorRegistro  = 'PilotoSenhaConcluido'
@@ -121,9 +122,26 @@ if (-not $faseB) {
         @{ Texto = "Lembrar depois";        Primario = $false; Acao = 'fechar' }
     )
 } else {
-    $Titulo   = "Hoje é dia de trocar a sua senha"
-    $Mensagem = "ATENÇÃO: a troca de senha é obrigatória. Caso não seja feita, o seu acesso será bloqueado.`n`nAcesse aka.ms/sspr e crie a senha nova. Ela precisa ter pelo menos 8 caracteres e misturar maiúscula, minúscula, número e símbolo."
-    $Aviso    = "Fora do escritório? Logo depois da troca, conecte a VPN com a senha nova e bloqueie/desbloqueie o computador (Windows$([char]0xA0)+$([char]0xA0)L)."
+    # Idade da senha: calculada com a data da última troca que o fluxo devolve.
+    if ($forcar -and -not $resposta) { $resposta = Get-RespostaFluxo }
+    $idade = ''
+    try {
+        $troca = ([datetime]$resposta.trocouEm).ToLocalTime()
+        $meses = ($hoje.Year - $troca.Year) * 12 + $hoje.Month - $troca.Month
+        if ($hoje.Day -lt $troca.Day) { $meses-- }
+        $a = [math]::Floor($meses / 12); $m = $meses % 12
+        $pa = $(if ($a -eq 1) { '1 ano' } elseif ($a -gt 1) { "$a anos" })
+        $pm = $(if ($m -eq 1) { '1 mês' } elseif ($m -gt 1) { "$m meses" })
+        if ($resposta.trocouEm -and $meses -ge 3) { $idade = "Você usa a mesma senha há $((@($pa, $pm) | Where-Object { $_ }) -join ' e '). " }
+    } catch {}
+    $dias = ($DataBloqueio - $hoje).Days
+    $quando = $DataBloqueio.ToString('dd/MM')
+    if ($dias -gt 1)      { $Titulo = "Seu acesso será bloqueado em $dias dias";  $Aviso = "Quem não trocar a senha até lá será bloqueado em ${quando}: computador, e-mail, Teams e VPN." }
+    elseif ($dias -eq 1)  { $Titulo = "Seu acesso será bloqueado amanhã";         $Aviso = "Troque a senha hoje. Quem não trocar será bloqueado amanhã, ${quando}: computador, e-mail, Teams e VPN." }
+    elseif ($dias -eq 0)  { $Titulo = "Seu acesso será bloqueado hoje";           $Aviso = "Troque a senha agora. Quem não trocar será bloqueado hoje, ${quando}: computador, e-mail, Teams e VPN." }
+    else                  { $Titulo = "O prazo acabou: troque a sua senha agora"; $Aviso = "O prazo terminou em $quando. Sem a troca, seu acesso pode ser bloqueado a qualquer momento." }
+    $Mensagem = "${idade}Se ela vazar, outra pessoa entra no seu e-mail e nos seus arquivos como se fosse você.`n`nA troca leva poucos minutos. Use 8 caracteres ou mais, com maiúscula, minúscula, número e símbolo. Nome, empresa e sequências são recusados.`n`nFora do escritório? Depois da troca, conecte a VPN com a senha nova e aperte Windows$([char]0xA0)+$([char]0xA0)L."
+    if (-not $idade) { $Mensagem = $Mensagem.Replace('Se ela vazar', 'Se a sua senha vazar') }
     if ($ehBps) { $Aviso += "`nE-mail @firstbps: troque também a senha em webmail-seguro.com.br." }
     $Botoes   = @(
         @{ Texto = "Trocar minha senha agora"; Primario = $true;  Acao = 'sspr' },
