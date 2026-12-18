@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.21",
+  "version": "2026.12.14.22",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -143,26 +143,19 @@
   ],
   "farol": {
     "run": true,
-    "anel": ["NOTE-1100", "NOTE-0794", "NOTE-0815", "NOTE-0935", "NOTE-0974", "NOTE-1120", "NOTE-1083", "NOTE-0798", "NOTE-0805", "NOTE-0874", "NOTE-0884", "NOTE-0891", "NOTE-0953", "NOTE-1002", "NOTE-1014", "NOTE-0800", "NOTE-0801", "NOTE-0814", "NOTE-0892", "NOTE-0906", "NOTE-0971", "NOTE-0986"],
+    "anel": ["NOTE-1100", "NOTE-0794", "NOTE-0815", "NOTE-0935", "NOTE-0974", "NOTE-1120", "NOTE-1083", "NOTE-0798", "NOTE-0805", "NOTE-0874", "NOTE-0884", "NOTE-0891", "NOTE-0953", "NOTE-1002", "NOTE-1014", "NOTE-0800", "NOTE-0801", "NOTE-0814", "NOTE-0892", "NOTE-0906", "NOTE-0971", "NOTE-0986", "NOTE-0764", "NOTE-0789", "NOTE-0802", "NOTE-0856", "NOTE-0863", "NOTE-0871", "NOTE-0876", "NOTE-0885", "NOTE-0907", "NOTE-0928", "NOTE-0956", "NOTE-0957", "NOTE-0958", "NOTE-0963", "NOTE-0965", "NOTE-0978", "NOTE-0979", "NOTE-0980", "NOTE-0997", "NOTE-1024", "NOTE-1030", "NOTE-1032", "NOTE-1069", "NOTE-1085", "NOTE-1093", "NOTE-1124", "NOTE-1125", "NOTE-1137", "NOTE-1141", "NOTE-1154", "NOTE-1157", "NOTE-813", "NOTE-820"],
     "servidor": "https://farol.firstdecision.com.br:8443/v1/ingest",
     "script": {
       "repoPath": "farol/Instalar-Farol-2.ps1",
       "sha256": "789770B4C34984F4699FEFACE040B7AF5935239E569423685598BCC53E9C1DDA"
     },
     "agente": {
-      "repoPath": "farol/farol-agente-064.exe",
-      "sha256": "F39E8E047E8AC29F15444097D8B6E02F016C096C30C798370D294EABDA8F6590"
+      "repoPath": "farol/farol-agente-090.exe",
+      "sha256": "79ED0183E00B942A635B08EA5D81DD029082E5515DAF9AC556F75DE83AAD7180"
     },
     "ca": {
       "repoPath": "farol/ca.crt",
       "sha256": "EAC88352BA8B6167B93597182CB5772F661D4409DB39A056895E8FD9FB77EB0F"
-    },
-    "teste": {
-      "anel": ["NOTE-1100", "NOTE-0794", "NOTE-0815", "NOTE-0935", "NOTE-0974", "NOTE-0798", "NOTE-0805", "NOTE-0874", "NOTE-0884", "NOTE-0891", "NOTE-0953", "NOTE-1002", "NOTE-1014", "NOTE-0800", "NOTE-0801", "NOTE-0814", "NOTE-0892", "NOTE-0906", "NOTE-0971", "NOTE-0986"],
-      "agente": {
-        "repoPath": "farol/farol-agente-090.exe",
-        "sha256": "79ED0183E00B942A635B08EA5D81DD029082E5515DAF9AC556F75DE83AAD7180"
-      }
     }
   }
 }
