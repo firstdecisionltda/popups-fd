@@ -197,9 +197,7 @@ if ($faseB -and $resposta -and $resposta.semMetodo -eq $true) {
     if ($ehBps) { $Mensagem += "`n`nE-mail @firstbps: depois, troque também a senha em webmail-seguro.com.br." }
     $Aviso = "Prazo: $($DataPrazo.ToString('dd/MM')). Em $($DataBloqueio.ToString('dd/MM')), quem não trocou a senha do computador será bloqueado: computador, Teams e VPN."
     $Botoes = @(
-        @{ Texto = "Cadastrar meu celular"; Primario = $true;  Acao = 'cadastro' },
-        @{ Texto = "Passo a passo";         Primario = $false; Acao = 'conteudo' },
-        @{ Texto = "Já troquei";            Primario = $false; Acao = 'concluido' }
+        @{ Texto = "Cadastrar meu celular"; Primario = $true; Acao = 'cadastro' }
     )
 }
 
