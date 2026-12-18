@@ -189,6 +189,20 @@ if ($ehBps -and $faseB) {
         @{ Texto = "Já troquei";     Primario = $true;  Acao = 'concluido' }
     )
 }
+# Sem método de verificação cadastrado: a troca pelo aka.ms/sspr não funciona. Avisa antes (o fluxo informa semMetodo).
+if ($faseB -and $resposta -and $resposta.semMetodo -eq $true) {
+    $Passos = @()
+    $Titulo = "Antes de trocar a senha, cadastre o seu celular"
+    $Mensagem = "${idade}Sem o celular cadastrado, a troca da senha do computador não funciona. O cadastro leva 2 minutos:`n`n1. Clique no botão abaixo e entre com o seu e-mail e a senha atual.`n2. Escolha Adicionar método e depois Microsoft Authenticator (ou Telefone).`n3. Volte aqui e troque a senha."
+    if ($ehBps) { $Mensagem += "`n`nE-mail @firstbps: depois, troque também a senha em webmail-seguro.com.br." }
+    $Aviso = "Prazo: $($DataPrazo.ToString('dd/MM')). Em $($DataBloqueio.ToString('dd/MM')), quem não trocou a senha do computador será bloqueado: computador, Teams e VPN."
+    $Botoes = @(
+        @{ Texto = "Cadastrar meu celular"; Primario = $true;  Acao = 'cadastro' },
+        @{ Texto = "Passo a passo";         Primario = $false; Acao = 'conteudo' },
+        @{ Texto = "Já troquei";            Primario = $false; Acao = 'concluido' }
+    )
+}
+
 function Abrir([string]$alvo) { if ($Teste) { "abriria: $alvo" | Out-Host } else { Start-Process $alvo } }
 $BotaoFechar = @{ Texto = "Fechar"; Primario = $true; Acao = { $janela.Close() } }
 
