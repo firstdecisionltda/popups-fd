@@ -24,7 +24,7 @@ $DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê
 $DataFim        = [datetime]'2027-01-11'   # último dia em que o popup aparece
 $DataPrazo      = [datetime]'2026-12-24'   # onda 2: último dia para trocar
 $DataBloqueio   = [datetime]'2026-12-28'   # onda 2: dia do bloqueio anunciado no popup
-$DataInsistir   = [datetime]'2026-12-23'   # ondas 2 e 3: a cada 30 min até a véspera; a partir daqui, a cada 10 min
+$DataInsistir   = [datetime]'2026-12-23'   # ondas 2 e 3: a cada 20 min até a véspera; a partir daqui, a cada 10 min
 # Restantes da onda 1 (hash do usuário, o repositório é público): bloqueio em 18/12 e aviso a cada 10 min
 $BloqueioOnda1  = [datetime]'2026-12-18'
 $Onda1          = @('E5D8B3E6D775CE773A5826BB272E811572AEA0867AAE5C999B9BC131DE79BF9E',
@@ -72,8 +72,8 @@ function Test-JaTrocou($r) {
 if (-not $forcar) {
     if ((Get-Marca $ValorRegistro) -eq 1) { return }
 
-    # A tarefa dispara a cada 10 min; fora da onda 1 só valem as da hora cheia e da meia hora, até $DataInsistir.
-    if (-not $ehOnda1 -and $hoje -lt $DataInsistir -and ((Get-Date).Minute % 30) -ge 10) { return }
+    # A tarefa dispara a cada 10 min; fora da onda 1 só valem as dos minutos 00, 20 e 40, até $DataInsistir.
+    if (-not $ehOnda1 -and $hoje -lt $DataInsistir -and ((Get-Date).Minute % 20) -ge 10) { return }
     if ((Get-Marca $ValorForaOnda) -eq [int]$hoje.ToString('yyyyMMdd')) { return }
 
     # ---- 1) Pergunta ao fluxo ----
