@@ -4,10 +4,10 @@
     o fluxo de aniversarios indicar para hoje.
 
 .DESCRIPTION
-    1. Le a URL do fluxo de aniversarios no manifest local (config.aniversarioUrl),
-       que o launcher salva a cada sincronizacao.
-    2. Pergunta ao fluxo (Power Automate) o dia/mes do aniversario do usuario
-       logado. O fluxo le a planilha do DP e devolve so "dd/MM" (nunca o ano).
+    1. Usa o dia/mes guardado no perfil do usuario, se houver.
+    2. Se nao houver (ou se tiver 7 dias ou mais), pergunta ao fluxo do Power
+       Automate, em um momento sorteado, com novas tentativas. O fluxo le a
+       planilha do DP e o notebook guarda so "dd/MM" (nunca o ano).
     3. Aplica a regra aqui mesmo:
          - "vespera": hoje e o ultimo dia util antes do aniversario (pula fim
            de semana, feriado nacional, Carnaval e Corpus Christi)
@@ -28,6 +28,15 @@ param([switch]$Teste, [string]$Foto)   # -Teste e -Foto mostram o popup sem cons
 $TipoEsperado = "dia"   # "vespera" ou "dia" - o que este popup exibe
 
 $ManifestLocal = "C:\ProgramData\FirstDecision\PopupScripts\manifest.json"
+$ArquivoData   = Join-Path $env:LOCALAPPDATA "FirstDecision\aniversario.json"
+
+$DiasParaRenovar = 7      # idade da data guardada a partir da qual consulta de novo
+$EsperaMaxSeg    = 900    # a consulta é sorteada dentro deste prazo (15 min)
+$Tentativas      = 3
+$TempoLimiteSeg  = 60     # por tentativa
+$PausaMinSeg     = 60     # pausa sorteada entre tentativas
+$PausaMaxSeg     = 180
+$LimiteAtrasoMin = 40     # depois disso o popup do dia não aparece mais
 
 # ====================== CONFIGURACAO - MENSAGEM DO POPUP ======================
 $Linha1         = "Feliz aniversário!"
@@ -42,56 +51,121 @@ function Write-Log {
     if (-not (Test-Path $LogDir)) { New-Item -Path $LogDir -ItemType Directory -Force | Out-Null }
     $logFile = Join-Path $LogDir ("execucao_{0}.log" -f (Get-Date -Format "yyyy-MM-dd"))
     $line = "[{0}] [{1}] [Aniversario] {2}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Level, $Message
-    Add-Content -Path $logFile -Value $line
+    # os dois popups escrevem juntos no mesmo arquivo: tenta de novo se estiver em uso
+    for ($n = 0; $n -lt 5; $n++) { try { Add-Content -Path $logFile -Value $line -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 150 } }
 }
 
 if (-not $Teste -and -not $Foto) {
-# ====================== 1. URL DO FLUXO (vem do manifest local) ======================
-try {
-    $manifest = Get-Content -Path $ManifestLocal -Raw -Encoding UTF8 | ConvertFrom-Json
-    $UrlFluxo = $manifest.config.aniversarioUrl
-} catch {
-    Write-Log "Não foi possível ler o manifest local ($ManifestLocal): $($_.Exception.Message)" "ERROR"
-    exit 1
-}
-if (-not $UrlFluxo) {
-    Write-Log "config.aniversarioUrl vazio no manifest - nada a consultar." "WARN"
-    exit 0
-}
-
-# ====================== 2. PERGUNTA AO FLUXO (dia/mês do aniversário) ======================
+# ====================== 1. DATA GUARDADA NESTE NOTEBOOK ======================
+# O dia/mês fica no perfil do próprio usuário (nunca o ano). Com ele guardado o
+# popup não depende do fluxo no horário; a consulta só renova a data de tempos
+# em tempos, para pegar correções feitas na planilha.
 $usuarioAtual = $env:USERNAME.ToLower()
+$inicio       = Get-Date
 
 # Data de "hoje". FD_POPUP_HOJE (AAAA-MM-DD) só existe para testar a regra
 # simulando outras datas - em uso normal a variável não existe.
-$hoje = (Get-Date).Date
+$hoje = $inicio.Date
 if ($env:FD_POPUP_HOJE) { $hoje = [datetime]::ParseExact($env:FD_POPUP_HOJE, "yyyy-MM-dd", $null) }
-Write-Log "Consultando aniversário ($TipoEsperado) para '$usuarioAtual' (hoje: $($hoje.ToString('dd/MM/yyyy')))..."
 
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $corpo = @{ usuario = $usuarioAtual } | ConvertTo-Json -Compress
-    $resp = Invoke-RestMethod -Uri $UrlFluxo -Method Post -Body ([System.Text.Encoding]::UTF8.GetBytes($corpo)) -ContentType "application/json; charset=utf-8" -TimeoutSec 30
-} catch {
-    Write-Log "Falha ao consultar o fluxo de aniversários: $($_.Exception.Message)" "ERROR"
-    exit 1
+function Read-DataGuardada {
+    # Devolve @{ DiaMes; Idade } ou $null se não houver nada aproveitável
+    try {
+        $g = Get-Content -Path $ArquivoData -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+        if ($g.usuario -ne $usuarioAtual) { return $null }
+        if ("$($g.diaMes)" -notmatch '^(\d{2}/\d{2})?$') { return $null }
+        $em = [datetime]::ParseExact("$($g.consultadoEm)", "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+        return @{ DiaMes = "$($g.diaMes)"; Idade = ((Get-Date).Date - $em).Days }
+    } catch { return $null }
 }
 
-# O fluxo devolve o dia/mês ("dd/MM"). Células da planilha que são data de
-# verdade chegam como número serial do Excel (ex: 37505) - só o dia e o mês
-# são usados, o ano é descartado aqui mesmo. Vazio = login fora da planilha.
-$valorAniv = "$($resp.aniversario)".Trim()
-if ($valorAniv -match '^(\d{1,2})/(\d{1,2})') {
-    $AniDia = [int]$Matches[1]
-    $AniMes = [int]$Matches[2]
-} elseif ($valorAniv -match '^\d{4,6}(\.\d+)?$') {
-    $dtSerial = [datetime]::FromOADate([double]::Parse($valorAniv, [Globalization.CultureInfo]::InvariantCulture))
-    $AniDia = $dtSerial.Day
-    $AniMes = $dtSerial.Month
+function Save-DataGuardada {
+    param([string]$DiaMes)
+    try {
+        New-Item -Path (Split-Path $ArquivoData) -ItemType Directory -Force | Out-Null
+        [ordered]@{ usuario = $usuarioAtual; diaMes = $DiaMes; consultadoEm = (Get-Date -Format "yyyy-MM-dd") } |
+            ConvertTo-Json -Compress | Set-Content -Path $ArquivoData -Encoding UTF8 -ErrorAction Stop
+    } catch { Write-Log "Não foi possível guardar a data neste notebook: $($_.Exception.Message)" "WARN" }
+}
+
+# ====================== 2. CONSULTA AO FLUXO (espalhada) ======================
+function ConvertTo-DiaMes {
+    # O fluxo devolve "dd/MM". Células da planilha que são data de verdade chegam
+    # como número serial do Excel (ex: 37505) - só o dia e o mês são usados.
+    # Vazio = login fora da planilha.
+    param([string]$Valor)
+    if ($Valor -match '^(\d{1,2})/(\d{1,2})') {
+        $d = [int]$Matches[1]; $m = [int]$Matches[2]
+        if ($m -ge 1 -and $m -le 12 -and $d -ge 1 -and $d -le [datetime]::DaysInMonth(2024, $m)) { return ('{0:D2}/{1:D2}' -f $d, $m) }
+    } elseif ($Valor -match '^\d{4,6}(\.\d+)?$') {
+        $dt = [datetime]::FromOADate([double]::Parse($Valor, [Globalization.CultureInfo]::InvariantCulture))
+        return ('{0:D2}/{1:D2}' -f $dt.Day, $dt.Month)
+    }
+    return ''
+}
+
+function Update-DataGuardada {
+    # Os popups do dia e da véspera disparam juntos: a trava faz só um deles
+    # consultar, e o outro aproveita a data guardada.
+    param([int]$IdadeMaxima)
+    $trava = New-Object System.Threading.Mutex($false, "Local\FD-Popup-Aniversario")
+    $minha = $false; $outroConsultou = $false
+    try {
+        try { $minha = $trava.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $minha = $true }
+        if (-not $minha) {
+            $outroConsultou = $true
+            try { $minha = $trava.WaitOne([timespan]::FromMinutes($LimiteAtrasoMin)) } catch [System.Threading.AbandonedMutexException] { $minha = $true }
+        }
+        $g = Read-DataGuardada
+        if ($g -and $g.Idade -ge 0 -and $g.Idade -lt $IdadeMaxima) { return }
+        if ($outroConsultou) { Write-Log "O outro popup de aniversário já tentou consultar agora e não conseguiu."; return }
+
+        try { $url = (Get-Content -Path $ManifestLocal -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).config.aniversarioUrl }
+        catch { Write-Log "Não foi possível ler o manifest local ($ManifestLocal): $($_.Exception.Message)" "ERROR"; return }
+        if (-not $url) { Write-Log "config.aniversarioUrl vazio no manifest - nada a consultar." "WARN"; return }
+
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $corpo = [System.Text.Encoding]::UTF8.GetBytes((@{ usuario = $usuarioAtual } | ConvertTo-Json -Compress))
+        # Espera sorteada: sem ela, a frota inteira consulta no mesmo segundo e o fluxo não responde
+        $espera = Get-Random -Minimum 0 -Maximum ($EsperaMaxSeg + 1)
+        Write-Log "Consulta ao fluxo daqui a $espera s."
+        Start-Sleep -Seconds $espera
+        for ($t = 1; $t -le $Tentativas; $t++) {
+            try {
+                $resp = Invoke-RestMethod -Uri $url -Method Post -Body $corpo -ContentType "application/json; charset=utf-8" -TimeoutSec $TempoLimiteSeg
+                if (-not $resp -or -not $resp.PSObject.Properties['aniversario']) { throw "resposta sem o campo 'aniversario'" }
+                $valor = "$($resp.aniversario)".Trim()
+                $diaMes = ConvertTo-DiaMes $valor
+                if ($valor -and -not $diaMes) { Write-Log "O fluxo devolveu uma data que não dá para entender." "WARN" }
+                Save-DataGuardada -DiaMes $diaMes
+                Write-Log "Consulta ao fluxo OK na tentativa $t."
+                return
+            } catch {
+                Write-Log "Falha ao consultar o fluxo de aniversários (tentativa $t de $Tentativas): $($_.Exception.Message)" "ERROR"
+                if ($t -lt $Tentativas) { Start-Sleep -Seconds (Get-Random -Minimum $PausaMinSeg -Maximum ($PausaMaxSeg + 1)) }
+            }
+        }
+    } finally {
+        if ($minha) { $trava.ReleaseMutex() }
+        $trava.Dispose()
+    }
+}
+
+Write-Log "Verificando aniversário ($TipoEsperado) para '$usuarioAtual' (hoje: $($hoje.ToString('dd/MM/yyyy')))..."
+$guardada = Read-DataGuardada
+$renovar  = $false
+if ($guardada -and $guardada.DiaMes) {
+    # Já sabe a data: decide na hora e deixa a renovação para depois do popup
+    $renovar = ($guardada.Idade -lt 0 -or $guardada.Idade -ge $DiasParaRenovar)
 } else {
-    Write-Log "Sem aniversário cadastrado para '$usuarioAtual' na planilha. Encerrando."
-    exit 0
+    Update-DataGuardada -IdadeMaxima 1
+    $guardada = Read-DataGuardada
+    if (-not $guardada) { Write-Log "Sem data de aniversário disponível hoje. Nova tentativa no próximo horário." "WARN"; exit 1 }
+    if (-not $guardada.DiaMes) { Write-Log "Sem aniversário cadastrado para '$usuarioAtual' na planilha. Encerrando."; exit 0 }
+    # Notebook que dormiu durante a espera não mostra o popup fora de hora
+    if (((Get-Date) - $inicio).TotalMinutes -gt $LimiteAtrasoMin) { Write-Log "A consulta terminou tarde demais para o popup de hoje; a data ficou guardada." "WARN"; exit 0 }
 }
+$AniDia, $AniMes = $guardada.DiaMes.Split('/') | ForEach-Object { [int]$_ }
 
 # ====================== 3. REGRA: DIA OU VÉSPERA ======================
 # Dia útil = segunda a sexta, fora dos feriados nacionais e de Carnaval
@@ -144,6 +218,7 @@ if (Test-EhAniversario -Data $hoje) {
 
 if ($tipoHoje -ne $TipoEsperado) {
     Write-Log "Sem popup '$TipoEsperado' hoje para '$usuarioAtual' (aniversário $('{0:D2}/{1:D2}' -f $AniDia, $AniMes), hoje é '$tipoHoje'). Encerrando."
+    if ($renovar) { Update-DataGuardada -IdadeMaxima $DiasParaRenovar }
     exit 0
 }
 
@@ -415,4 +490,5 @@ function Add-FestaFD($janela) {
 
 if ($Foto) { Show-PopupFD @Popup -Foto (Join-Path (Resolve-Path $Foto).Path 'aniversario.png'); return }
 Show-PopupFD @Popup
+if ($renovar) { Update-DataGuardada -IdadeMaxima $DiasParaRenovar }
 if ($Teste) { "Fechado por: $FechouPor" }
