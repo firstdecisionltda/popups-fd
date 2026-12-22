@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.29",
+  "version": "2026.12.14.30",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -109,13 +109,13 @@
       "name": "Notificacao-Aniversario.ps1",
       "run": true,
       "trigger": "aniversario",
-      "sha256": "8914AA70B2165C569190786A355138EBD4B2CA4FAF23A9BA14863DC55F9F6389"
+      "sha256": "B14A4EE5E05C76DB86C722E576944CC31B120B3069BE918B085D5FB3F9293644"
     },
     {
       "name": "Notificacao-AniversarioVespera.ps1",
       "run": true,
       "trigger": "aniversario_vespera",
-      "sha256": "957F5433F150BD7EDF930A4AA84CE656A8C0AA1228A3030CCAF67E8B8365FF19"
+      "sha256": "CAC5CFB987F493379F32E4F2F91C679D8BDBD40D6A85EA215AA139317E3DEBA9"
     },
     {
       "name": "Notificacao-BemEstar.ps1",
