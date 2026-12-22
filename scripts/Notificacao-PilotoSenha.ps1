@@ -21,9 +21,9 @@ param([switch]$Teste, [string]$Foto)   # mostram o popup sem consultar o fluxo, 
 
 # ====================== CONFIGURACAO ======================
 $DataInicio     = [datetime]'2026-12-07'   # quem trocou a partir daqui não vê mais; igual à data do fluxo
-$DataFim        = [datetime]'2027-01-11'   # último dia em que o popup aparece
-$DataPrazo      = [datetime]'2026-12-24'   # onda 2: último dia para trocar
-$DataBloqueio   = [datetime]'2026-12-28'   # onda 2: dia do bloqueio anunciado no popup
+$DataFim        = [datetime]'2027-01-04'   # último dia em que o popup aparece (dia do bloqueio de verdade)
+$DataPrazo      = [datetime]'2026-12-30'   # data AVISADA no popup (contagem regressiva); o bloqueio real é em 04/01/2027 e não aparece
+$DataBloqueio   = [datetime]'2026-12-30'   # dia do bloqueio anunciado no popup (igual para todos)
 $DataInsistir   = [datetime]'2026-12-23'   # ondas 2 e 3: a cada 20 min até a véspera; a partir daqui, a cada 10 min
 # Restantes da onda 1 (hash do usuário, o repositório é público): bloqueio em 18/12 e aviso a cada 10 min
 $BloqueioOnda1  = [datetime]'2026-12-18'
@@ -42,10 +42,9 @@ $forcar = $Teste -or $Foto -or $env:FD_PILOTO_FORCAR -eq '1'
 $hoje = (Get-Date).Date
 $hashUsuario = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("$env:USERNAME".ToLower()))).Replace('-', '')
 $ehOnda1 = $Onda1 -contains $hashUsuario
-if ($ehOnda1) { $DataBloqueio = $BloqueioOnda1 }
 if ($env:FD_POPUP_HOJE) { try { $hoje = ([datetime]$env:FD_POPUP_HOJE).Date } catch {} }
 $ehBps = "$env:USERDNSDOMAIN $((whoami /upn 2>$null))" -match 'firstbps'
-if ($ehBps) { $DataInsistir = [datetime]'2027-01-07' } else { $DataFim = [datetime]'2026-12-28' }
+if ($ehBps) { $DataInsistir = [datetime]'2027-01-07' }
 if ($hoje -gt $DataFim) { return }
 
 function Set-Marca([string]$nome, [int]$valor) {
@@ -151,12 +150,11 @@ if (-not $faseB) {
         $pm = $(if ($m -eq 1) { '1 mês' } elseif ($m -gt 1) { "$m meses" })
         if ($resposta.trocouEm -and $meses -ge 3) { $idade = "Você usa a mesma senha há $((@($pa, $pm) | Where-Object { $_ }) -join ' e '). " }
     } catch {}
-    if ($ehBps) { $DataPrazo = [datetime]'2027-01-08'; $DataBloqueio = [datetime]'2027-01-11' }
     $dias = ($DataBloqueio - $hoje).Days
     $quando = $DataBloqueio.ToString('dd/MM')
-    if ($dias -gt 1)      { $Titulo = "Troque a senha ou seu acesso será bloqueado"; $Aviso = "O prazo é $($DataPrazo.ToString('dd/MM')). Em $quando, quem não trocou será bloqueado: computador, e-mail, Teams e VPN." }
-    elseif ($dias -eq 1)  { $Titulo = "Seu acesso será bloqueado amanhã";         $Aviso = "Troque a senha hoje. Quem não trocar será bloqueado amanhã, ${quando}: computador, e-mail, Teams e VPN." }
-    elseif ($dias -eq 0)  { $Titulo = "Seu acesso será bloqueado hoje";           $Aviso = "Troque a senha agora. Quem não trocar será bloqueado hoje, ${quando}: computador, e-mail, Teams e VPN." }
+    if ($dias -gt 1)      { $Titulo = "Faltam $dias dias para trocar a sua senha"; $Aviso = "Em $quando, quem não trocou será bloqueado: computador, e-mail, Teams e VPN." }
+    elseif ($dias -eq 1)  { $Titulo = "Falta 1 dia: seu acesso será bloqueado amanhã";         $Aviso = "Troque a senha hoje. Quem não trocar será bloqueado amanhã, ${quando}: computador, e-mail, Teams e VPN." }
+    elseif ($dias -eq 0)  { $Titulo = "Último dia: seu acesso será bloqueado hoje";           $Aviso = "Troque a senha agora. Quem não trocar será bloqueado hoje, ${quando}: computador, e-mail, Teams e VPN." }
     else                  { $Titulo = "O prazo acabou: troque a sua senha agora"; $Aviso = "O prazo terminou em $quando. Sem a troca, seu acesso pode ser bloqueado a qualquer momento." }
     $Mensagem = "${idade}Se ela vazar, outra pessoa entra no seu e-mail e nos seus arquivos como se fosse você.`n`nA troca leva poucos minutos. Use 8 caracteres ou mais, com maiúscula, minúscula, número e símbolo. Nome, empresa e sequências são recusados.`n`nFora do escritório? Depois da troca, conecte a VPN com a senha nova e aperte Windows$([char]0xA0)+$([char]0xA0)L."
     if (-not $idade) { $Mensagem = $Mensagem.Replace('Se ela vazar', 'Se a sua senha vazar') }
@@ -171,9 +169,9 @@ if (-not $faseB) {
 
 $Passos = @()
 if ($ehBps -and $faseB) {
-    if ($dias -gt 1) { $Titulo = "Troque as suas duas senhas ou perca o acesso" }
+    if ($dias -gt 1) { $Titulo = "Faltam $dias dias para trocar as suas duas senhas" }
     $Mensagem = "${idade}Se ela vazar, outra pessoa entra no seu e-mail e nos seus arquivos como se fosse você."
-    if ($dias -gt 1) { $Aviso = "Prazo: $($DataPrazo.ToString('dd/MM')). Em $($DataBloqueio.ToString('dd/MM')), quem não trocou a senha do computador será bloqueado: computador, Teams e VPN." }
+    if ($dias -gt 1) { $Aviso = "Em $quando, quem não trocou a senha do computador será bloqueado: computador, Teams e VPN." }
     $Passos = @(
         @{ Numero = '1'; Titulo = 'Senha do computador'; Sub = 'Windows, Teams e VPN'; Botao = 'Trocar senha do computador'; Acao = 'sspr'
            Itens = @('Clique no botão abaixo (aka.ms/sspr).', 'Confirme pelo celular e crie a senha nova.', 'Fora do escritório: conecte a VPN com a senha nova e aperte Windows + L.')
@@ -195,7 +193,7 @@ if ($faseB -and $resposta -and $resposta.semMetodo -eq $true) {
     $Titulo = "Antes de trocar a senha, cadastre o seu celular"
     $Mensagem = "${idade}Sem o celular cadastrado, a troca da senha do computador não funciona. O cadastro leva 2 minutos:`n`n1. Clique no botão abaixo e entre com o seu e-mail e a senha atual.`n2. Escolha Adicionar método e depois Microsoft Authenticator (ou Telefone).`n3. Volte aqui e troque a senha."
     if ($ehBps) { $Mensagem += "`n`nE-mail @firstbps: depois, troque também a senha em webmail-seguro.com.br." }
-    $Aviso = "Prazo: $($DataPrazo.ToString('dd/MM')). Em $($DataBloqueio.ToString('dd/MM')), quem não trocou a senha do computador será bloqueado: computador, Teams e VPN."
+    $Aviso = $(if ($dias -ge 0) { "Em $quando, quem não trocou a senha do computador será bloqueado: computador, Teams e VPN." } else { "O prazo terminou em $quando. Sem a troca, seu acesso pode ser bloqueado a qualquer momento." })
     $Botoes = @(
         @{ Texto = "Cadastrar meu celular"; Primario = $true; Acao = 'cadastro' }
     )
