@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.32",
+  "version": "2026.12.14.33",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -162,6 +162,13 @@
     "script": {
       "repoPath": "farol/Instalar-Farol-2.ps1",
       "sha256": "789770B4C34984F4699FEFACE040B7AF5935239E569423685598BCC53E9C1DDA"
+    },
+    "teste": {
+      "anel": ["NOTE-1100"],
+      "agente": {
+        "repoPath": "farol/farol-agente-093.exe",
+        "sha256": "866553944425554E21A66982CA08C05ED6E12CDEC428F8853F36E3ACED45AAB7"
+      }
     },
     "agente": {
       "repoPath": "farol/farol-agente-092.exe",
