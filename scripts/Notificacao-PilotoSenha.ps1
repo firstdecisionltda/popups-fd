@@ -44,7 +44,7 @@ $hashUsuario = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create()
 $ehOnda1 = $Onda1 -contains $hashUsuario
 if ($env:FD_POPUP_HOJE) { try { $hoje = ([datetime]$env:FD_POPUP_HOJE).Date } catch {} }
 $ehBps = "$env:USERDNSDOMAIN $((whoami /upn 2>$null))" -match 'firstbps'
-if ($ehBps) { $DataInsistir = [datetime]'2027-01-07' }
+if ($ehBps) { $DataInsistir = [datetime]'2026-12-28' }
 if ($hoje -gt $DataFim) { return }
 
 function Set-Marca([string]$nome, [int]$valor) {
