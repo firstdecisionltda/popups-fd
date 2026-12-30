@@ -8,7 +8,9 @@
     - Fase A (antes de $DataInicio): aviso + conferir cadastro do método de verificação.
     - Fase B (a partir de $DataInicio até $DataFim): lembrete diário para trocar a senha, com atalhos
       para aka.ms/sspr, Sophos Connect e o passo a passo. Para de aparecer quando a troca é confirmada.
-    - Botão "Já troquei": consulta o fluxo na hora. Se a troca aparece, encerra; se não, avisa e o popup volta depois.
+    - Persistente: sem X e sem Alt+F4. Só sai quando a troca é confirmada ou a pessoa sai do grupo
+      (confere sozinho a cada $MinutosConferir min). Ao abrir um link, o aviso encolhe para não cobrir a página.
+    - Botão "Já troquei": consulta o fluxo na hora. Se a troca aparece, encerra; se não, volta para o aviso.
     - Visual novo da First Decision (base comum).
     - Teste: $env:FD_POPUP_HOJE = 'aaaa-mm-dd' simula a data; $env:FD_PILOTO_FORCAR = '1' ignora a lista
       e a marca de "Já troquei".
@@ -195,25 +197,43 @@ if ($faseB -and $resposta -and $resposta.semMetodo -eq $true) {
     if ($ehBps) { $Mensagem += "`n`nE-mail @firstbps: depois, troque também a senha em webmail-seguro.com.br." }
     $Aviso = $(if ($dias -ge 0) { "Em $quando, quem não trocou a senha do computador será bloqueado: computador, Teams e VPN." } else { "O prazo terminou em $quando. Sem a troca, seu acesso pode ser bloqueado a qualquer momento." })
     $Botoes = @(
-        @{ Texto = "Cadastrar meu celular"; Primario = $true; Acao = 'cadastro' }
+        @{ Texto = "Cadastrar meu celular";   Primario = $true;  Acao = 'cadastro' },
+        @{ Texto = "Trocar minha senha";       Primario = $false; Acao = 'sspr' },
+        @{ Texto = "Já troquei";               Primario = $false; Acao = 'concluido' }
     )
 }
 
 function Abrir([string]$alvo) { if ($Teste) { "abriria: $alvo" | Out-Host } else { Start-Process $alvo } }
-$BotaoFechar = @{ Texto = "Fechar"; Primario = $true; Acao = { $janela.Close() } }
+$BotaoFechar = @{ Texto = "Fechar"; Primario = $true; Acao = { $script:PodeFechar = $true; $janela.Close() } }
+$BotaoVoltar = @{ Texto = "Voltar"; Primario = $true; Acao = { Show-Principal } }
+
+function Show-Principal {
+    if ($script:LargJanela) { $janela.Width = $script:LargJanela }
+    $script:Larg = $script:LargInicial
+    Set-TelaPopupFD $janela $Titulo $Mensagem $Aviso $BotoesTela
+}
+# Depois de abrir um link, encolhe o aviso para a pessoa conseguir usar a página
+function Show-Compacto {
+    if (-not $script:LargJanela) { $script:LargJanela = $janela.Width }
+    $janela.Width = [math]::Min(500, $script:LargJanela)
+    $script:Larg = 412
+    Set-TelaPopupFD $janela "Troque a sua senha" "Depois de trocar, clique em Já troquei. Este aviso só sai depois da troca." '' @(
+        @{ Texto = "Voltar";     Primario = $false; Acao = { Show-Principal } },
+        @{ Texto = "Já troquei"; Primario = $true;  Acao = { Invoke-Acao 'concluido' } })
+}
 
 function Invoke-Acao([string]$acao) {
     switch ($acao) {
-        'cadastro' { Abrir 'https://aka.ms/mysecurityinfo' }
-        'sspr'     { Abrir 'https://aka.ms/sspr' }
-        'webmail'  { Abrir 'https://webmail-seguro.com.br' }
-        'conteudo' { if ($LinkConteudo -like 'http*') { Abrir $LinkConteudo } }
+        'cadastro' { Abrir 'https://aka.ms/mysecurityinfo'; Show-Compacto }
+        'sspr'     { Abrir 'https://aka.ms/sspr'; Show-Compacto }
+        'webmail'  { Abrir 'https://webmail-seguro.com.br'; Show-Compacto }
+        'conteudo' { if ($LinkConteudo -like 'http*') { Abrir $LinkConteudo; Show-Compacto } }
         'vpn'      {
             $gui = @("${env:ProgramFiles(x86)}\Sophos\Connect\GUI\scgui.exe", "$env:ProgramFiles\Sophos\Connect\GUI\scgui.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-            if ($gui) { Abrir $gui }
+            if ($gui) { Abrir $gui; Show-Compacto }
             else {
                 Set-TelaPopupFD $janela "VPN" "Não encontrei o Sophos Connect neste computador. Abra-o pelo menu Iniciar." '' @(
-                    @{ Texto = "Voltar"; Primario = $true; Acao = { Set-TelaPopupFD $janela $Titulo $Mensagem $Aviso $BotoesTela } })
+                    $BotaoVoltar)
             }
         }
         'concluido' {
@@ -224,13 +244,12 @@ function Invoke-Acao([string]$acao) {
             $janela.Cursor = $null
             if ($r -and (Test-JaTrocou $r)) {
                 Set-Marca $ValorRegistro 1; Set-Marca $ValorMostrar 0
-                $tit = "Troca confirmada. Obrigado!"; $txt = "Este lembrete não vai mais aparecer."
+                Set-TelaPopupFD $janela "Troca confirmada. Obrigado!" "Este lembrete não vai mais aparecer." '' @($BotaoFechar)
             } elseif ($r) {
-                $tit = "Ainda não encontramos a troca da sua senha."; $txt = "Se você acabou de trocar, pode levar alguns minutos para aparecer. Se ainda não trocou, acesse aka.ms/sspr.`n`nO lembrete volta mais tarde se a troca não for confirmada."
+                Set-TelaPopupFD $janela "Ainda não encontramos a troca da sua senha." "Se você acabou de trocar, espere alguns minutos e clique em Já troquei de novo. Este aviso só sai depois da troca." '' @($BotaoVoltar)
             } else {
-                $tit = "Não foi possível conferir agora. Verifique a sua internet."; $txt = "O lembrete volta mais tarde se a troca não for confirmada."
+                Set-TelaPopupFD $janela "Não foi possível conferir agora." "Verifique a sua internet e tente de novo. Este aviso só sai depois da troca." '' @($BotaoVoltar)
             }
-            Set-TelaPopupFD $janela $tit $txt '' @($BotaoFechar)
         }
         'fechar'   { $janela.Close() }
     }
@@ -239,6 +258,7 @@ $BotoesTela = @(foreach ($b in $Botoes) { $acao = $b.Acao; @{ Texto = $b.Texto; 
 $Popup = @{ Titulo = $Titulo; Texto = $Mensagem; Aviso = $Aviso; Botoes = $BotoesTela }
 
 $script:Cartoes = $Passos; $script:TituloInicial = $Titulo; $script:Larg = $(if ($Passos.Count) { 600 } else { 412 })
+$script:LargInicial = $script:Larg; $script:LargJanela = $null
 # ====================== BASE VISUAL FIRST DECISION ======================
 # Bloco igual em todos os popups, inserido pelo montar.py. Não editar aqui:
 # mude novo-visual\base\PopupBase.ps1 e monte de novo.
@@ -454,6 +474,57 @@ function Show-PopupFD {
     [Windows.Threading.Dispatcher]::Run()
 }
 # ====================== FIM DA BASE VISUAL ======================
+
+# ====================== PERSISTENCIA ======================
+# Fica fora da base visual de propósito (o montar.py reescreve aquele bloco): a função
+# de trocar a tela é embrulhada para esconder o X, barrar o fechamento e ligar a conferência.
+$MinutosConferir = 5
+$script:PodeFechar = $false
+$script:Vigiando = $false
+$TelaBase = ${function:Set-TelaPopupFD}
+
+function Set-TelaPopupFD {
+    & $TelaBase @args
+    $w = $args[0]
+    $w.FindName('fechar').Visibility = 'Collapsed'
+    if ($script:Vigiando -or $Foto) { return }
+    $script:Vigiando = $true
+    $w.Add_Closing({ param($origem, $e) if (-not $script:PodeFechar) { $e.Cancel = $true } })
+    $w.Add_StateChanged({ if ($this.WindowState -ne 'Normal') { $this.WindowState = 'Normal' } })
+
+    # Confere sozinho (em segundo plano, para não travar a janela) se a pessoa já trocou ou saiu do grupo
+    $script:Pedido = $null
+    $script:Proxima = (Get-Date).AddMinutes($MinutosConferir)
+    $vigia = New-Object Windows.Threading.DispatcherTimer
+    $vigia.Interval = [TimeSpan]::FromSeconds(1)
+    $vigia.Add_Tick({
+        if ($script:PodeFechar) { $this.Stop(); return }
+        if ($script:Pedido) {
+            if (-not $script:Pedido.H.IsCompleted) { return }
+            $r = $null
+            try { $r = @($script:Pedido.PS.EndInvoke($script:Pedido.H))[0] } catch {}
+            $script:Pedido.PS.Dispose(); $script:Pedido = $null
+            if (-not $r -or $null -eq $r.mostrar -or $r.mostrar -eq $true) { return }
+            $this.Stop(); Set-Marca $ValorMostrar 0
+            if (Test-JaTrocou $r) {
+                Set-Marca $ValorRegistro 1
+                Show-Principal
+                Set-TelaPopupFD $janela "Troca confirmada. Obrigado!" "Este lembrete não vai mais aparecer." '' @($BotaoFechar)
+            } else { $script:PodeFechar = $true; $janela.Close() }
+        } elseif ((Get-Date) -ge $script:Proxima) {
+            $script:Proxima = (Get-Date).AddMinutes($MinutosConferir)
+            if ((Get-Date).Date -gt $DataFim) { $script:PodeFechar = $true; $janela.Close(); return }
+            $janela.Topmost = $true
+            $ps = [PowerShell]::Create()
+            [void]$ps.AddScript({
+                param($url, $u)
+                try { Invoke-RestMethod -Uri $url -Method Post -Body (@{ usuario = $u } | ConvertTo-Json -Compress) -ContentType 'application/json' -TimeoutSec 20 -UseBasicParsing } catch {}
+            }).AddArgument($UrlConsulta).AddArgument($env:USERNAME.ToLower())
+            $script:Pedido = @{ PS = $ps; H = $ps.BeginInvoke() }
+        }
+    })
+    $vigia.Start()
+}
 
 if ($Foto) { Show-PopupFD @Popup -Foto (Join-Path (Resolve-Path $Foto).Path 'troca-senha.png'); return }
 Show-PopupFD @Popup
