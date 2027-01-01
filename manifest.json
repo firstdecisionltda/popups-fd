@@ -1,5 +1,5 @@
 {
-  "version": "2027.01.01.01",
+  "version": "2027.01.01.02",
   "config": {
     "checkinUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/36e1e69c89e84bb6b2cf00e189b1e495/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BgiBBEiu3MnFrFTFEXBEpFp7LHOeEr6hXHwZ2y1w2YE",
     "aniversarioUrl": "https://3d7d7aada4f5e46d8eda69bf15cca3.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/b688b034bc624b1390753e01c5eadfa9/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=WjGDxkh2VszrD2kPSj8nnwFbi564bUkVNNxTnMkSCfw"
@@ -101,9 +101,9 @@
   ],
   "assets": [
     {
-      "repoPath": "images/wallpaper-2027-01-01-2aaff3dd.jpg",
+      "repoPath": "images/wallpaper-2027-01-01-acf88809.jpg",
       "localName": "wallpaper.jpg",
-      "sha256": "2AAFF3DDB2C7B9DD5F56FA6CB59C7B15C37A01AD7A4D2E6BDD6BE23C0813236B"
+      "sha256": "ACF8880986088D9C98FD2D6BC279607BD199B5E1A2EA1CAE317D5D15E9104B95"
     }
   ],
   "scripts": [
